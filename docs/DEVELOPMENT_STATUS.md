@@ -251,7 +251,7 @@ Status: Committed together as `3b19eb1`.
 
 ## Milestone 20 — Configure the country RTK Query API
 
-Status: Awaiting student review.
+Status: Committed as `ac510ea`.
 
 - [x] Register the countries API reducer and middleware. Expose separate hooks for the mapped list and ISO alpha-2 detail queries.
 - [x] Normalize detail cache keys, validate mapped responses, and request public country data without authentication credentials.
@@ -265,4 +265,20 @@ Status: Awaiting student review.
 - `npx expo export --platform android --platform ios --output-dir dist/milestone-20` produced both Hermes bundles.
 - The requests were verified through the store. The country screens still show placeholders until the upcoming UI milestones.
 
-Proposed next milestone after student review: Milestone 21, build reusable country cards.
+## Milestone 21 — Build reusable country cards
+
+Status: Awaiting student review.
+
+- [x] Display the country name and available capital and region facts in a themed card that allows the text to wrap.
+- [x] Use Expo Image for cached flags and a Feather fallback for missing or failed images.
+- [x] Make the card an accessible details action that passes only the country code. Use a clearly labelled Sri Lanka sample on Home until the live list is connected.
+
+### Verification
+
+- `npm test` passed all 71 tests in ten suites, including tests for the card's action, missing data, and failed flag images.
+- `npm run lint`, `npm run typecheck`, `npx expo install --check`, and `git diff --check` passed. Expo Doctor passed all 20 checks.
+- `npx expo export --platform android --platform ios --output-dir dist/milestone-21` produced both Hermes bundles.
+- npm installation succeeded after retrying a connection reset and reported an optional watcher install-script warning.
+- On-device flag rendering, caching, and layout at larger text sizes remain unverified.
+
+Proposed next milestone after student review: Milestone 22, render the live country discovery list.

@@ -306,7 +306,7 @@ test('toggles password visibility without losing the entered text', async () => 
 });
 
 test.each([
-  ['Home', 'Preview country details'],
+  ['Home', 'Sri Lanka, Capital: Sri Jayawardenepura Kotte, Region: Asia'],
   ['Favourites', 'Preview saved country details'],
 ])('opens the detail screen from %s with a country code', async (tab, action) => {
   const user = userEvent.setup();
