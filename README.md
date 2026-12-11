@@ -1,64 +1,71 @@
 # TerraTrail
 
-Explore the world. Make it personal.
+TerraTrail is an Android and iOS country discovery app with an on-device travel journal. Browse country facts, save favourites, and attach a personal note and one photo to each saved country.
 
-TerraTrail is a planned cross-platform country discovery and personal travel journal app. 
+- **Module** — IN3210 Mobile Applications Development, Assignment 2 — Build Your Own Discovery App
+- **Student index** — 234098
+- **Domain 8** — Travel & Countries
+- **Twist 9** — Personal Notes & Photos
 
-- Student index: 234098
-- Domain (8): Travel & Countries
-- Required twist (9): Personal Notes & Photos
-- Framework: Expo, React Native and TypeScript
+## Run locally
 
-## Planned features
-
-- DummyJSON sign-in and simulated registration with secure session storage.
-- Discover countries from a public API and view details.
-- Save favourites across app restarts.
-- Attach, edit and remove personal notes and camera/gallery photos on favourite countries.
-
-## Development status
-
-The published DummyJSON demo account can sign in and open Home. TerraTrail stores the session token pair using Expo SecureStore and checks the saved session at launch. Profile shows the signed-in account and offers sign-out.
-
-Development will proceed in small, reviewable milestones. The student reviews, tests, commits and pushes each change manually.
-
-## Setup
-
-Use Node.js 22.13 or later and Expo Go that supports SDK 58. From the repository root, run:
+Install Git, Node.js 22.13 or later with npm, and an Expo Go version that supports SDK 58. Use a physical Android or iOS device for the camera walkthrough. [Expo SDK requirements](https://docs.expo.dev/versions/v58.0.0/#each-expo-sdk-version-depends-on-a-react-native-version)
 
 ```sh
+git clone https://github.com/chathunijanadhi/terratrail.git
+cd terratrail
 npm ci
 npm start
 ```
 
-Scan the QR code with Expo Go on Android or the Camera app on iOS. On Windows, you can also press `a` with an Android emulator running.
+Scan the QR code from Expo Go on Android or the Camera app on iOS. On a running Android emulator, press **a** in the Expo terminal.
 
-Tap **Sign in** with blank fields to check field errors. Try an incorrect password to see the login error.
+Sign in using the public DummyJSON demo account with username `emilys` and password `emilyspass`. **Create an account** validates the form and sends it to DummyJSON's simulated user-creation endpoint. The simulated record is temporary. Use the demo account to sign in after trying registration. [DummyJSON authentication](https://dummyjson.com/docs/auth) · [DummyJSON user creation](https://dummyjson.com/docs/users#users-add)
 
-Choose **Create an account** to open Register. Try an invalid email and mismatched passwords, then correct the fields and submit using fictional details. A successful simulation returns to Login with a confirmation. Sign in with the public DummyJSON demo credentials displayed there.
+## Use the travel journal
 
-In development, select **Preview main tabs** to browse countries without signing in. Use **Profile → Exit navigation preview** to return to Login.
+1. Search or filter the Home list and tap a country’s bookmark. Open the country from **Favourites**.
+2. Tap **Add note**, write up to 300 characters, and save. Use **Edit note → Clear note → Save note** to remove it.
+3. Tap **Take photo** or **Choose from gallery**. Grant camera access if you want to take a picture. The system gallery picker grants access to the image you select. If camera access is permanently denied, use **Open Settings**, or use the gallery instead.
+4. Preview the draft, then tap **Save photo**. Save another photo to replace it, or tap **Remove photo** to delete the attachment. Leaving Details discards an unsaved draft. Removing a favourite with a note or photo asks for confirmation.
 
-Sign in with the demo credentials shown on Login. Confirm that Home greets you by name, then fully close and reopen the app to check session restoration. Open **Profile → Sign out**, confirm that Login opens, and reopen the app again to check that the session stays cleared.
+## Architecture
 
-On Home, search by country name, capital, or two-letter code and select a region. Clear the filters, pull down to refresh, and open a country card to view its flag and available facts. To check error recovery, retry a failed request after restoring your connection.
+| Area | Implementation |
+| --- | --- |
+| App and navigation | Expo SDK 58, React Native, strict TypeScript and React Navigation. Typed native stacks handle Login, Register and Country Details. Bottom tabs handle Home, Favourites and Profile. See [navigation](src/navigation/RootNavigator.tsx). |
+| Authentication | React Hook Form and Zod validate input. DummyJSON handles demo login, profile lookup and token refresh. Expo SecureStore persists the token pair. See [auth service](src/features/auth/authService.ts) and [session storage](src/features/auth/sessionStorage.ts). |
+| Country discovery | RTK Query shares cached results by endpoint and country code and exposes loading, error and retry states. Home requests a projected list. Details requests a separate record by ISO alpha-2 code. The mapper validates provider data before it reaches the UI. See [country API](src/features/countries/countriesApi.ts). |
+| Favourites and notes | Redux Toolkit holds the active account’s favourites. Versioned AsyncStorage records hold snapshots, notes, and relative photo filenames per account. Sign-out clears the visible collection. See [favourites storage](src/features/favourites/favouritesStorage.ts). |
+| Photo attachments | Expo ImagePicker selects or captures an image. ImageManipulator normalizes it to JPEG. Expo FileSystem saves it under an app-private per-account directory. Replacement verifies the copy and saves its filename before deleting the previous photo. See [photo storage](src/features/journal/photoStorage.ts) and [favourites sync](src/features/favourites/favouritesSync.ts). |
+| UI and checks | Shared light theme, Feather icons, labelled controls, responsive journal actions, and Jest with React Native Testing Library. |
 
-While signed in, save a country using its bookmark on Home. Open it from Favourites and select **Add note**, enter a short note, then save it. Fully close and reopen the app, then check that the favourite and note are still present. Use **Edit note → Clear note → Save note** to remove the note while keeping the favourite. Removing a favourite with a saved note asks for confirmation.
+The assignment suggests REST Countries. TerraTrail uses countries.dev because it provides the projected list and alpha-2 detail endpoints over HTTPS without an API key. The earlier live smoke test returned 250 unique country codes and a separate Sri Lanka detail record. [countries.dev documentation](https://countries.dev/docs) · [REST Countries API](https://restcountries.com/) · [Development results](docs/DEVELOPMENT_STATUS.md)
 
-Favourites and notes are stored per account in unencrypted AsyncStorage on this device. Session tokens are stored separately in SecureStore.
+## Verification and limits
 
-For a saved country, open Details and choose **Take photo** or **Choose from gallery**. Camera access is optional, and the image picker can access the photo you select without requesting the whole gallery. Preview your draft and tap **Save photo** to attach it. Saved attachments stay on the device for the signed-in account. To replace a photo, choose a new image and save it. To delete an attachment, tap **Remove photo**. Leaving Details discards any unsaved draft. If Android restarts the app while the picker is open, reopen the country and choose the photo again.
+```sh
+npm test
+npm run lint
+npm run typecheck
+npx expo export --platform android --platform ios --output-dir dist/submission-check
+```
 
-## Country data
+The local submission review passed all 113 tests across 15 suites, lint and TypeScript. The application code at `57b09c2` also exported Android and iOS Hermes bundles. [Verification log](docs/DEVELOPMENT_STATUS.md)
 
-TerraTrail uses the free, no-key countries.dev API. Home fetches the country list through RTK Query, and Country Details sends a separate request using the country's ISO alpha-2 code. TerraTrail prefers the provider's HTTPS PNG flag and uses its SVG link when a PNG is unavailable. Those links can point to sources such as FlagCDN or Wikimedia Commons. [countries.dev documentation](https://countries.dev/docs)
+DummyJSON provides demo authentication. Country requests require connectivity for fresh results. Favourites and notes use unencrypted local metadata, and photos are stored in the app’s local document directory. Journal data does not sync across devices and can be lost when the app is uninstalled or its data is cleared. If Android restarts the activity while the picker is open, reopen the country and select the image again.
 
-## Code checks
+Native process restart, camera and gallery behavior, and device accessibility checks are pending. [Device checklist](docs/DEVELOPMENT_STATUS.md#device-checks)
 
-Run `npm run lint` to check the source with Expo's ESLint rules and `npm run typecheck` to check it with strict TypeScript settings.
+## Screenshots
 
-Run `npm test` to run the Jest suite once. It includes navigation preview tests that run without a device.
+Device captures are pending for Login, Home, Country Details, Favourites, and a saved note and photo. The [submission checklist](docs/SUBMISSION.md#screenshots) lists the required captures.
 
 ## Key decisions
 
-Expo and TypeScript are the proposed starting point. The remaining architecture decisions, their rationale in the student's own words, test evidence and application screenshots will be documented as development proceeds.
+The architecture above describes the implementation. The student’s own explanations are pending for three decisions. Possible topics include choosing RTK Query, separating token storage from journal storage, and saving photo files before replacing their metadata. Each explanation should say why the choice fits TerraTrail and identify a consequence or trade-off.
+
+## Submission materials
+
+- [AI usage record](AI_USAGE.md)
+- [Demo outline, rubric evidence and handoff checklist](docs/SUBMISSION.md)

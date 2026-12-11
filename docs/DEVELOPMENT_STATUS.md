@@ -379,7 +379,7 @@ Status: Committed together as `1006533`.
 
 ## Milestones 47–51 — Optimize country lists and verify recovery
 
-Status: Code and automated checks ready for student review. Milestone 51 device execution is pending.
+Status: Code and automated checks committed as `57b09c2`. Milestone 51 device execution is pending.
 
 - [x] Milestone 47. Inspected Home and Favourites list rendering. Stable navigation callbacks and memoized cards let unchanged rows skip parent-driven renders. Flags retain their existing sizes and memory/disk cache. Detail flags receive higher loading priority than thumbnails. No timing benchmarks were collected. [Expo Image loading priority](https://docs.expo.dev/versions/v58.0.0/sdk/image/#priority)
 - [x] Milestone 48. Verify secure sign-out retry, preservation of account favourites after sign-out, recovery from a native storage read error, and rejection of late hydration from a previous account.
@@ -401,4 +401,16 @@ Status: Code and automated checks ready for student review. Milestone 51 device 
 3. Load Home while online, turn off connectivity, and open an unsaved country whose details have never been opened. Verify that its list summary appears. Restore connectivity and tap **Retry** to load the full details.
 4. Use a narrow and a large display with increased system text. With TalkBack or VoiceOver enabled, verify the journal controls and reach Save and Cancel while the multiline editor's keyboard is open. Record each result with the platform, OS version, device model, and date.
 
-Milestone 52 covers documenting project setup and architecture.
+## Milestones 52–56 — Prepare submission materials
+
+- [x] Milestone 52. The [README](../README.md) includes setup, public demo credentials, registration limits, architecture, the country API rationale, storage choices, and verification results.
+- [ ] Milestone 53. The [capture list](SUBMISSION.md#screenshots) and README sections are ready. The five actual app screenshots and three student-authored decisions are pending.
+- [ ] Milestone 54. [AI_USAGE.md](../AI_USAGE.md) records Codex assistance and the student’s actual correction to generated Git handoff instructions. Student approval is pending.
+- [x] Milestone 55. The [submission guide](SUBMISSION.md) includes a 2-minute-55-second narration outline, recording steps, and the remaining checks. Recording the actual video is pending.
+- [ ] Milestone 56. The rubric and handoff review are documented. An unauthenticated GitHub API request returned HTTP 200 and confirmed public visibility and default branch `main`. The local history had 25 commits before this handoff. Final submission remains pending the device evidence and student review.
+
+### Final local verification
+
+- On Windows with Node.js 26.13.1 and npm 11.20.0, `npm test` passed all 113 tests in 15 suites. `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- `package-lock.json` is tracked. Ignore rules cover local environment files, Expo caches, and generated builds.
+- No app code or dependencies changed in this batch. Android and iOS export evidence is recorded above for `57b09c2`. No Android or iOS runtime was available to capture screens or rerun the open native checks.
