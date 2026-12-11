@@ -9,10 +9,12 @@ import {
   loadStarted,
   loadSucceeded,
   selectCanChangeFavourites,
+  selectFavouriteEntry,
   selectIsFavourite,
 } from '../src/features/favourites/favouritesSlice';
 import { readFavourites, writeFavourites } from '../src/features/favourites/favouritesStorage';
-import { hydrateFavourites, toggleFavourite } from '../src/features/favourites/favouritesSync';
+import { hydrateFavourites, saveFavouriteNote, toggleFavourite } from '../src/features/favourites/favouritesSync';
+import { NOTE_MAX_LENGTH, noteSchema } from '../src/features/journal/noteValidation';
 
 const sriLanka = {
   code: 'LK', name: 'Sri Lanka', capital: null, region: 'Asia', flagUrl: 'https://flagcdn.com/w320/lk.png',
@@ -48,8 +50,8 @@ test('deduplicates hydrated entries, rejects duplicate adds, and removes by coun
   const loading = favouritesReducer(undefined, loadStarted({ ownerId: 1, generation }));
   const ready = favouritesReducer(loading, loadSucceeded({ generation, entries: [entry, entry] }));
   expect(ready).toMatchObject({ entries: { LK: entry }, pending: null });
-  expect(favouritesReducer(ready, changeStarted({ generation, code: 'LK', entry }))).toBe(ready);
-  const removed = favouritesReducer(ready, changeStarted({ generation, code: 'LK' }));
+  expect(favouritesReducer(ready, changeStarted({ generation, operation: 'add', code: 'LK', entry }))).toBe(ready);
+  const removed = favouritesReducer(ready, changeStarted({ generation, operation: 'remove', code: 'LK' }));
   expect(favouritesReducer(removed, changeFinished({ generation, saved: true })))
     .toMatchObject({ entries: {}, pending: null });
 });
@@ -143,4 +145,37 @@ test('rolls back failed saves without applying their result to a different accou
   expect(store.getState().favourites).toMatchObject({
     ownerId: 2, status: 'ready', entries: {}, saveFailed: false,
   });
+});
+
+test('accepts exactly 300 characters and preserves internal line breaks when trimming', () => {
+  expect(noteSchema.parse('x'.repeat(NOTE_MAX_LENGTH))).toHaveLength(300);
+  expect(noteSchema.safeParse('x'.repeat(NOTE_MAX_LENGTH + 1)).success).toBe(false);
+  expect(noteSchema.parse('  First line\nSecond line  ')).toBe('First line\nSecond line');
+});
+
+test('updates only the note, restores it for its owner, and clears it without removing the favourite or photo reference', async () => {
+  const photoFilename = 'travel-photo.jpg';
+  await writeFavourites(1, [{ ...entry, photoFilename }]);
+  store.dispatch(sessionRestored(profile));
+  await waitForHydration();
+
+  await expect(store.dispatch(saveFavouriteNote('JP', 'No saved Japan entry'))).resolves.toBe(false);
+  await expect(store.dispatch(saveFavouriteNote('LK', '  Tea country\nTake the train  '))).resolves.toBe(true);
+  await expect(readFavourites(1)).resolves.toEqual([expect.objectContaining({
+    note: 'Tea country\nTake the train', photoFilename, country: sriLanka, addedAt: entry.addedAt,
+  })]);
+
+  store.dispatch(sessionCleared());
+  store.dispatch(sessionRestored({ ...profile, id: 2 }));
+  await waitForHydration();
+  expect(selectFavouriteEntry(store.getState(), 'LK')).toBeUndefined();
+  store.dispatch(sessionCleared());
+  store.dispatch(sessionRestored(profile));
+  await waitForHydration();
+  expect(selectFavouriteEntry(store.getState(), 'LK')?.note).toBe('Tea country\nTake the train');
+
+  await expect(store.dispatch(saveFavouriteNote('LK', '   '))).resolves.toBe(true);
+  const [restored] = await readFavourites(1);
+  expect(restored).not.toHaveProperty('note');
+  expect(restored).toMatchObject({ photoFilename, country: sriLanka });
 });

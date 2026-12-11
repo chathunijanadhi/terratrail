@@ -1,7 +1,9 @@
 import { createListenerMiddleware, nanoid, type ThunkAction, type UnknownAction } from '@reduxjs/toolkit';
 
 import type { RootState } from '../../app/store';
+import { normalizeCountryCode } from '../countries/countryMapper';
 import type { CountrySummary } from '../countries/types';
+import { noteSchema } from '../journal/noteValidation';
 import {
   changeFinished,
   changeStarted,
@@ -9,10 +11,12 @@ import {
   loadStarted,
   loadSucceeded,
   selectCanChangeFavourites,
+  selectFavouriteEntry,
 } from './favouritesSlice';
 import { readFavourites, writeFavourites } from './favouritesStorage';
+import { hasJournal, type FavouriteChange, type FavouriteEntry } from './types';
 
-type FavouritesThunk = ThunkAction<Promise<void>, RootState, unknown, UnknownAction>;
+type FavouritesThunk<Result = void> = ThunkAction<Promise<Result>, RootState, unknown, UnknownAction>;
 
 export const hydrateFavourites = (): FavouritesThunk => async (dispatch, getState) => {
   const { auth, favourites } = getState();
@@ -31,33 +35,70 @@ export const hydrateFavourites = (): FavouritesThunk => async (dispatch, getStat
   }
 };
 
-export const toggleFavourite = (country: CountrySummary): FavouritesThunk => async (dispatch, getState) => {
+const persistChange = (change: FavouriteChange): FavouritesThunk<boolean> => async (dispatch, getState) => {
   const state = getState();
   const { favourites } = state;
   if (!selectCanChangeFavourites(state) || favourites.status !== 'ready') {
-    return;
+    return false;
   }
 
-  const { ownerId, generation, entries } = favourites;
-  const { code, name, capital, region, flagUrl } = country;
-  const timestamp = new Date().toISOString();
-  const entry = entries[code] ? undefined : {
-    country: { code, name, capital, region, flagUrl },
-    addedAt: timestamp,
-    updatedAt: timestamp,
-  };
-  dispatch(changeStarted({ generation, code, entry }));
+  const { ownerId, generation } = favourites;
+  dispatch(changeStarted({ generation, ...change }));
   const updated = getState().favourites;
-  if (updated.status !== 'ready' || updated.generation !== generation) {
-    return;
+  if (updated.status !== 'ready' || updated.generation !== generation || !updated.pending) {
+    return false;
   }
   try {
     await writeFavourites(ownerId, Object.values(updated.entries));
     dispatch(changeFinished({ generation, saved: true }));
+    const current = getState().favourites;
+    return current.status === 'ready' && current.generation === generation;
   } catch {
     dispatch(changeFinished({ generation, saved: false }));
+    return false;
   }
 };
+
+export const toggleFavourite = (country: CountrySummary, confirmedEntry?: FavouriteEntry): FavouritesThunk =>
+  async (dispatch, getState) => {
+    const { code, name, capital, region, flagUrl } = country;
+    if (normalizeCountryCode(code) !== code) {
+      return;
+    }
+    const existing = selectFavouriteEntry(getState(), code);
+    if (confirmedEntry && existing !== confirmedEntry) {
+      return;
+    }
+    if (existing) {
+      if (!hasJournal(existing) || confirmedEntry === existing) {
+        await dispatch(persistChange({ operation: 'remove', code }));
+      }
+      return;
+    }
+    const timestamp = new Date().toISOString();
+    await dispatch(persistChange({
+      operation: 'add', code,
+      entry: { country: { code, name, capital, region, flagUrl }, addedAt: timestamp, updatedAt: timestamp },
+    }));
+  };
+
+export const saveFavouriteNote = (code: string, draft: string): FavouritesThunk<boolean> =>
+  async (dispatch, getState) => {
+    const state = getState();
+    const existing = selectFavouriteEntry(state, code);
+    const result = noteSchema.safeParse(draft);
+    if (!selectCanChangeFavourites(state) || !existing || !result.success) {
+      return false;
+    }
+    const { note, ...rest } = existing;
+    if ((note ?? '') === result.data) {
+      return true;
+    }
+    return dispatch(persistChange({
+      operation: 'update', code,
+      entry: { ...rest, updatedAt: new Date().toISOString(), ...(result.data ? { note: result.data } : {}) },
+    }));
+  };
 
 export const favouritesListener = createListenerMiddleware<RootState>();
 favouritesListener.startListening({

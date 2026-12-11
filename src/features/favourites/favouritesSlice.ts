@@ -1,8 +1,8 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createSelector, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type { RootState } from '../../app/store';
 import { sessionCleared } from '../auth/authSlice';
-import type { FavouriteEntry } from './types';
+import type { FavouriteChange, FavouriteEntry } from './types';
 
 type Hydration = { ownerId: number; generation: string };
 type FavouritesState =
@@ -11,7 +11,7 @@ type FavouritesState =
   | (Hydration & {
       status: 'ready';
       entries: Record<string, FavouriteEntry>;
-      pending: { code: string; previous: FavouriteEntry | undefined } | null;
+      pending: { code: string; previous: FavouriteEntry | undefined; operation: FavouriteChange['operation'] } | null;
       saveFailed: boolean;
     });
 
@@ -43,27 +43,28 @@ const favouritesSlice = createSlice({
         state.status = 'load-failed';
       }
     },
-    changeStarted: (state, { payload }: PayloadAction<{ generation: string; code: string; entry?: FavouriteEntry }>) => {
+    changeStarted: (state, { payload }: PayloadAction<FavouriteChange & { generation: string }>) => {
       if (state.status !== 'ready' || state.generation !== payload.generation || state.pending) {
         return;
       }
-      const { code, entry } = payload;
-      if (entry ? state.entries[code] : !state.entries[code]) {
+      const { code, operation } = payload;
+      const exists = Object.hasOwn(state.entries, code);
+      if (operation === 'add' ? exists : !exists) {
         return;
       }
-      state.pending = { code, previous: state.entries[code] };
+      state.pending = { code, previous: state.entries[code], operation };
       state.saveFailed = false;
-      if (entry) {
-        state.entries[code] = entry;
-      } else {
+      if (operation === 'remove') {
         delete state.entries[code];
+      } else {
+        state.entries[code] = payload.entry;
       }
     },
     changeFinished: (state, { payload }: PayloadAction<{ generation: string; saved: boolean }>) => {
       if (state.status !== 'ready' || state.generation !== payload.generation || !state.pending) {
         return;
       }
-      const { code, previous } = state.pending;
+      const { code, previous, operation } = state.pending;
       if (!payload.saved) {
         if (previous) {
           state.entries[code] = previous;
@@ -72,7 +73,7 @@ const favouritesSlice = createSlice({
         }
       }
       state.pending = null;
-      state.saveFailed = !payload.saved;
+      state.saveFailed = !payload.saved && operation !== 'update';
     },
   },
   extraReducers: (builder) => builder.addCase(sessionCleared, initialState),
@@ -85,8 +86,18 @@ export const selectFavouritesStatus = (state: RootState) => state.favourites.sta
 export const selectCanChangeFavourites = ({ auth, favourites }: RootState) =>
   auth.status === 'signed-in' && favourites.status === 'ready' &&
   favourites.ownerId === auth.profile.id && !favourites.pending;
-export const selectIsFavourite = ({ auth, favourites }: RootState, code: string) =>
-  auth.status === 'signed-in' && favourites.status === 'ready' &&
-  favourites.ownerId === auth.profile.id && Object.hasOwn(favourites.entries, code);
+const emptyEntries: Record<string, FavouriteEntry> = {};
+const selectOwnedEntries = ({ auth, favourites }: RootState) =>
+  auth.status === 'signed-in' && favourites.status === 'ready' && favourites.ownerId === auth.profile.id
+    ? favourites.entries
+    : emptyEntries;
+export const selectFavouriteEntry = (state: RootState, code: string) => {
+  const entries = selectOwnedEntries(state);
+  return Object.hasOwn(entries, code) ? entries[code] : undefined;
+};
+export const selectIsFavourite = (state: RootState, code: string) => Boolean(selectFavouriteEntry(state, code));
+export const selectFavouriteEntries = createSelector([selectOwnedEntries], (entries) =>
+  Object.values(entries).sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.country.code.localeCompare(b.country.code)),
+);
 export const selectFavouriteSaveFailed = (state: RootState) =>
   state.favourites.status === 'ready' && state.favourites.saveFailed;

@@ -10,12 +10,13 @@ type CountryCardProps = {
   country: CountrySummary;
   onPress: (countryCode: string) => void;
   favouriteAction?: ReactNode;
+  noteSaved?: boolean;
 };
 
-export function CountryCard({ country, onPress, favouriteAction }: CountryCardProps) {
+export function CountryCard({ country, onPress, favouriteAction, noteSaved = false }: CountryCardProps) {
   const { code, name, capital, region, flagUrl } = country;
   const details = [capital, region].filter(Boolean).join(' · ');
-  const label = [name, capital && `Capital: ${capital}`, region && `Region: ${region}`]
+  const label = [name, capital && `Capital: ${capital}`, region && `Region: ${region}`, noteSaved && 'Note saved']
     .filter(Boolean)
     .join(', ');
 
@@ -32,6 +33,7 @@ export function CountryCard({ country, onPress, favouriteAction }: CountryCardPr
         <View style={styles.text}>
           <Text style={styles.name}>{name}</Text>
           {details ? <Text style={styles.details}>{details}</Text> : null}
+          {noteSaved ? <Text style={styles.note}>Note saved</Text> : null}
         </View>
         <Feather name="chevron-right" size={20} color={lightTheme.colors.accent} accessible={false} />
       </Pressable>
@@ -76,4 +78,5 @@ const styles = StyleSheet.create({
     lineHeight: lightTheme.typography.label.lineHeight,
     color: lightTheme.colors.muted,
   },
+  note: { ...lightTheme.typography.label, color: lightTheme.colors.accent },
 });

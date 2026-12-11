@@ -301,7 +301,7 @@ Status: Committed together as `1d381d2`.
 
 ## Milestones 27–31 — Save and sync per-user favourites
 
-Status: Awaiting student review as one commit.
+Status: Committed together as `a98ef3f`.
 
 - [x] Milestone 27. Add a Redux favourites slice keyed by country code, with selectors for selection and storage status.
 - [x] Milestone 28. Add accessible bookmark controls to Home cards as separate touch targets from opening Country Details.
@@ -317,4 +317,21 @@ Status: Awaiting student review as one commit.
 - npm reported 22 moderate audit findings, the same count as Milestone 14, and an optional watcher install-script warning.
 - Native restart persistence is still unverified. The Favourites tab will display the saved entries in Milestone 32.
 
-Proposed next milestone after student review: Milestone 32, build the Favourites tab.
+## Milestones 32–36 — Build the Favourites tab and personal notes
+
+Status: Awaiting student review as one commit.
+
+- [x] Milestone 32. Show saved country cards, a count, an empty state, note indicators, and separate detail and remove actions on the Favourites tab.
+- [x] Milestone 33. Confirm removal when a favourite holds journal data. Cancelling preserves the record, and a failed storage write restores the favourite and its journal. The storage tests cover rehydration and account isolation.
+- [x] Milestone 34. Extend stored favourites with optional note and photo filename fields while reading existing records. Updating a note preserves any photo filename.
+- [x] Milestone 35. Add a multiline editor with a 300-character limit, visible count, and Save, Clear and Cancel actions.
+- [x] Milestone 36. Save, edit, remove and restore notes per account. Keep the note accessible from a labelled saved country snapshot if live details fail.
+
+### Verification
+
+- `npm test` passed all 85 tests in 11 suites. New cases cover journal field validation, account isolation, edit and clear behavior, mock app remount, failed-write recovery, and cancel or retry during removal.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- `npx expo export --platform android --platform ios --output-dir dist/milestones-32-36` produced both Hermes bundles.
+- Tests exercised restart behavior using mocked native storage. Physical-device restart, keyboard behavior, and offline rendering remain unverified.
+
+Proposed next milestone after student review: Milestone 37, add the journal photo action interface.

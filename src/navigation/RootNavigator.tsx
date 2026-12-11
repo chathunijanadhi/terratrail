@@ -10,9 +10,9 @@ import { RegisterScreen } from '../features/auth/RegisterScreen';
 import { selectAuthStatus } from '../features/auth/authSlice';
 import { CountryDetailsScreen } from '../features/countries/CountryDetailsScreen';
 import { HomeScreen } from '../features/countries/HomeScreen';
+import { FavouritesScreen } from '../features/favourites/FavouritesScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { lightTheme } from '../shared/theme/lightTheme';
-import { FavouritesPlaceholder } from './PlaceholderScreens';
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from './types';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
@@ -61,7 +61,7 @@ function MainTabs() {
       })}
     >
       <Tabs.Screen name="Home" component={HomeScreen} />
-      <Tabs.Screen name="Favourites" component={FavouritesPlaceholder} />
+      <Tabs.Screen name="Favourites" component={FavouritesScreen} />
       <Tabs.Screen name="Profile" component={ProfileScreen} />
     </Tabs.Navigator>
   );

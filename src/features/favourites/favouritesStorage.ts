@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { z } from 'zod';
 
+import { noteSchema } from '../journal/noteValidation';
 import type { FavouriteEntry } from './types';
 
 const version = 1;
@@ -20,6 +21,8 @@ const storageSchema = z.object({
     }),
     addedAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
+    note: noteSchema.optional(),
+    photoFilename: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*\.[A-Za-z0-9]+$/).optional(),
   })),
 });
 

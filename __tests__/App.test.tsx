@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import { Alert } from 'react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -9,6 +10,7 @@ import { closePreview, store } from '../src/app/store';
 import { sessionCleared } from '../src/features/auth/authSlice';
 import { countriesApi } from '../src/features/countries/countriesApi';
 import { CountryDetailsScreen } from '../src/features/countries/CountryDetailsScreen';
+import { readFavourites, writeFavourites } from '../src/features/favourites/favouritesStorage';
 
 jest.mock('react-native-safe-area-context', () =>
   jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -43,6 +45,11 @@ const ivoryCoast = {
   alpha2Code: 'CI', name: 'Côte d’Ivoire', capital: 'Yamoussoukro', region: 'Africa',
 };
 const countryList = [sriLanka, ivoryCoast];
+const savedEntry = {
+  country: { code: 'LK', name: sriLanka.name, capital: sriLanka.capital, region: sriLanka.region, flagUrl: null },
+  addedAt: '2026-12-11T00:00:00.000Z',
+  updatedAt: '2026-12-11T00:00:00.000Z',
+};
 const sriLankaDetail = {
   ...sriLanka,
   capital: 'Colombo',
@@ -65,9 +72,11 @@ async function fillRegistration(email: string, confirmation: string) {
   await fireEvent.changeText(screen.getByLabelText('Confirm password'), confirmation);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   store.dispatch(closePreview());
   store.dispatch(sessionCleared());
+  await AsyncStorage.clear();
+  jest.clearAllMocks();
   jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     if (input instanceof Request && new URL(input.url).origin === 'https://countries.dev') {
@@ -475,4 +484,91 @@ test('switches to Favourites and exits the preview from Profile', async () => {
   await user.press(await screen.findByRole('button', { name: 'Exit navigation preview' }));
   expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
   expect(screen.queryByLabelText('Profile')).toBeNull();
+});
+
+test('opens a saved country snapshot and allows editing its note when detail loading fails', async () => {
+  const original = 'My original note';
+  await writeFavourites(1, [{ ...savedEntry, note: original }]);
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify(tokens));
+  jest.mocked(fetch)
+    .mockResolvedValueOnce(json(profile))
+    .mockResolvedValueOnce(json(countryList))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  const user = userEvent.setup();
+  const { unmount } = await render(<App />);
+
+  await user.press(await screen.findByLabelText('Favourites'));
+  expect(await screen.findByText('1 saved')).toBeOnTheScreen();
+  expect(screen.getByText('Note saved')).toBeOnTheScreen();
+  await user.press(await screen.findByRole('button', { name: /^Sri Lanka,/ }));
+  expect(await screen.findByText('This country could not be found.')).toBeOnTheScreen();
+  expect(screen.getByText('Saved country snapshot')).toBeOnTheScreen();
+  expect(screen.getByText(original)).toBeOnTheScreen();
+
+  await user.press(screen.getByRole('button', { name: 'Edit note' }));
+  expect(screen.getByLabelText('Your travel note')).toHaveDisplayValue(original);
+  expect(screen.getByLabelText('Your travel note')).toHaveProp('maxLength', 300);
+  await user.press(screen.getByRole('button', { name: 'Clear note' }));
+  expect(screen.getByText('0 / 300 characters')).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByText(original)).toBeOnTheScreen();
+
+  await user.press(screen.getByRole('button', { name: 'Edit note' }));
+  await fireEvent.changeText(screen.getByLabelText('Your travel note'), '  New draft\nSecond line  ');
+  jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('Storage unavailable'));
+  await user.press(screen.getByRole('button', { name: 'Save note' }));
+  expect(await screen.findByText('Could not save your note. Your draft is still here. Try again.')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Your travel note')).toHaveDisplayValue('  New draft\nSecond line  ');
+  expect((await readFavourites(1))[0]?.note).toBe(original);
+
+  await user.press(screen.getByRole('button', { name: 'Save note' }));
+  expect(await screen.findByText('New draft\nSecond line')).toBeOnTheScreen();
+  expect((await readFavourites(1))[0]?.note).toBe('New draft\nSecond line');
+
+  await unmount();
+  store.dispatch(sessionCleared());
+  store.dispatch(countriesApi.util.resetApiState());
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify(tokens));
+  jest.mocked(fetch).mockResolvedValueOnce(json(profile));
+  await render(<App />);
+  await user.press(await screen.findByLabelText('Favourites'));
+  await user.press(await screen.findByRole('button', { name: /^Sri Lanka,/ }));
+  expect(await screen.findByText('New draft\nSecond line')).toBeOnTheScreen();
+
+  await user.press(screen.getByRole('button', { name: 'Edit note' }));
+  await user.press(screen.getByRole('button', { name: 'Clear note' }));
+  await user.press(screen.getByRole('button', { name: 'Save note' }));
+  expect(await screen.findByRole('button', { name: 'Add note' })).toBeOnTheScreen();
+  expect(await readFavourites(1)).toEqual([expect.objectContaining({ country: savedEntry.country })]);
+  expect((await readFavourites(1))[0]).not.toHaveProperty('note');
+});
+
+test('confirms journal removal and restores the card and note when an attempted removal fails', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await writeFavourites(1, [{ ...savedEntry, note: 'Keep this note' }]);
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify(tokens));
+  jest.mocked(fetch).mockResolvedValueOnce(json(profile));
+  const user = userEvent.setup();
+  await render(<App />);
+  await user.press(await screen.findByLabelText('Favourites'));
+
+  const remove = () => user.press(screen.getByRole('button', { name: 'Remove Sri Lanka from favourites' }));
+  await screen.findByText('1 saved');
+  await remove();
+  expect(alert).toHaveBeenCalledWith('Remove Sri Lanka?', expect.stringContaining('saved note'), expect.any(Array));
+  await act(async () => { alert.mock.lastCall?.[2]?.find((button) => button.text === 'Cancel')?.onPress?.(); });
+  expect(screen.getByText('1 saved')).toBeOnTheScreen();
+  expect((await readFavourites(1))[0]?.note).toBe('Keep this note');
+
+  jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('Storage unavailable'));
+  await remove();
+  await act(async () => { alert.mock.lastCall?.[2]?.find((button) => button.text === 'Remove')?.onPress?.(); });
+  expect(await screen.findByText('Could not save the favourite change. Try the action again.')).toBeOnTheScreen();
+  expect(screen.getByText('1 saved')).toBeOnTheScreen();
+  expect((await readFavourites(1))[0]?.note).toBe('Keep this note');
+
+  await remove();
+  await act(async () => { alert.mock.lastCall?.[2]?.find((button) => button.text === 'Remove')?.onPress?.(); });
+  expect(await screen.findByText('No favourites yet')).toBeOnTheScreen();
+  expect(await readFavourites(1)).toEqual([]);
 });

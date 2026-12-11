@@ -1,21 +1,38 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { selectAuthStatus } from '../auth/authSlice';
 import type { CountrySummary } from '../countries/types';
-import { selectCanChangeFavourites, selectIsFavourite } from './favouritesSlice';
+import { selectCanChangeFavourites, selectFavouriteEntry } from './favouritesSlice';
 import { toggleFavourite } from './favouritesSync';
+import { hasJournal } from './types';
 
 export function FavouriteButton({ country, compact = false }: { country: CountrySummary; compact?: boolean }) {
   const dispatch = useAppDispatch();
   const signedIn = useAppSelector(selectAuthStatus) === 'signed-in';
-  const selected = useAppSelector((state) => selectIsFavourite(state, country.code));
+  const entry = useAppSelector((state) => selectFavouriteEntry(state, country.code));
+  const selected = entry !== undefined;
   const disabled = !useAppSelector(selectCanChangeFavourites);
 
   if (!signedIn) {
     return null;
+  }
+
+  function changeFavourite() {
+    if (entry && hasJournal(entry)) {
+      Alert.alert(
+        `Remove ${country.name}?`,
+        'Removing this favourite also removes its journal entry, including any saved note.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Remove', style: 'destructive', onPress: () => { void dispatch(toggleFavourite(country, entry)); } },
+        ],
+      );
+      return;
+    }
+    void dispatch(toggleFavourite(country));
   }
 
   return (
@@ -24,7 +41,7 @@ export function FavouriteButton({ country, compact = false }: { country: Country
       accessibilityLabel={selected ? `Remove ${country.name} from favourites` : `Save ${country.name} to favourites`}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
-      onPress={() => { void dispatch(toggleFavourite(country)); }}
+      onPress={changeFavourite}
       style={({ pressed }) => [
         styles.button, compact && styles.compact, (selected || pressed) && styles.selected,
         disabled && styles.disabled,

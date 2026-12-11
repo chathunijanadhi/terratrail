@@ -1,41 +1,51 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../navigation/types';
 import { ErrorState, LoadingState } from '../../shared/components/FeedbackStates';
 import { Screen } from '../../shared/components/Screen';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { FavouriteButton } from '../favourites/FavouriteButton';
 import { FavouritesStatus } from '../favourites/FavouritesStatus';
+import { selectFavouriteEntry } from '../favourites/favouritesSlice';
+import { PersonalNote } from '../journal/PersonalNote';
 import { CountryFlag } from './CountryFlag';
 import { normalizeCountryCode } from './countryMapper';
 import { getCountryErrorMessage, useGetCountryByCodeQuery } from './countriesApi';
-import type { CountryDetail } from './types';
+import type { CountryDetail, CountrySummary } from './types';
 
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const detailEdges = ['left', 'right', 'bottom'] as const;
 
-function countryFacts(country: CountryDetail): [string, string | null][] {
-  const currencies = country.currencies.map(({ name, code }) => name ? `${name} (${code})` : code);
-  return [
-    ['Country code', country.code],
-    ['Capital', country.capital],
-    ['Region', country.region],
-    ['Subregion', country.subregion],
-    ['Population', country.population === null ? null : numberFormat.format(country.population)],
-    ['Area', country.area === null ? null : `${numberFormat.format(country.area)} km²`],
-    ['Languages', country.languages.join(', ')],
-    ['Currencies', currencies.join(', ')],
-    ['Time zones', country.timezones.join(', ')],
+function countryFacts(summary: CountrySummary, country?: CountryDetail): [string, string | null][] {
+  const facts: [string, string | null][] = [
+    ['Country code', summary.code],
+    ['Capital', summary.capital],
+    ['Region', summary.region],
   ];
+  if (country) {
+    const currencies = country.currencies.map(({ name, code }) => name ? `${name} (${code})` : code);
+    facts.push(
+      ['Subregion', country.subregion],
+      ['Population', country.population === null ? null : numberFormat.format(country.population)],
+      ['Area', country.area === null ? null : `${numberFormat.format(country.area)} km²`],
+      ['Languages', country.languages.join(', ')],
+      ['Currencies', currencies.join(', ')],
+      ['Time zones', country.timezones.join(', ')],
+    );
+  }
+  return facts;
 }
 
 type CountryDetailsProps = Pick<NativeStackScreenProps<RootStackParamList, 'CountryDetails'>, 'route'>;
 
 export function CountryDetailsScreen({ route }: CountryDetailsProps) {
   const code = normalizeCountryCode(route.params?.countryCode);
+  const savedCountry = useAppSelector((state) => code ? selectFavouriteEntry(state, code)?.country : undefined);
   const { currentData: country, isError, isFetching, error, refetch } = useGetCountryByCodeQuery(code ?? skipToken);
+  const summary = country ?? savedCountry;
 
   function refresh() {
     if (code && !isFetching) {
@@ -43,7 +53,7 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
     }
   }
 
-  if (!code || !country) {
+  if (!code || !summary) {
     return (
       <Screen edges={detailEdges} style={styles.centered}>
         {!code || isError ? (
@@ -62,13 +72,17 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
   return (
     <Screen edges={detailEdges} style={styles.screen}>
       <ScrollView
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refresh} />}
       >
         <View style={styles.content}>
-          <CountryFlag uri={country.flagUrl} large />
-          <Text accessibilityRole="header" style={styles.title}>{country.name}</Text>
-          <FavouriteButton country={country} />
+          <CountryFlag uri={summary.flagUrl} large />
+          <Text accessibilityRole="header" style={styles.title}>{summary.name}</Text>
+          {!country ? <Text style={styles.label}>Saved country snapshot</Text> : null}
+          <FavouriteButton country={summary} />
           <FavouritesStatus />
           {isError ? (
             <ErrorState
@@ -77,8 +91,9 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
               onRetry={refresh}
             />
           ) : null}
+          <PersonalNote key={code} countryCode={code} />
           <View style={styles.facts}>
-            {countryFacts(country).map(([label, value]) => value ? (
+            {countryFacts(summary, country).map(([label, value]) => value ? (
               <View key={label} style={styles.fact}>
                 <Text style={styles.label}>{label}</Text>
                 <Text style={styles.value}>{value}</Text>

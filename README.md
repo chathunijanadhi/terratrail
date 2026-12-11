@@ -43,7 +43,9 @@ Sign in with the demo credentials shown on Login. Confirm that Home greets you b
 
 On Home, search by country name, capital, or two-letter code and select a region. Clear the filters, pull down to refresh, and open a country card to view its flag and available facts. To check error recovery, retry a failed request after restoring your connection.
 
-While signed in, save a country using its bookmark on Home. Open the same country and confirm its Details screen offers to remove it. Fully close and reopen the app, then check that the bookmark remains saved. Favourites are stored per account in unencrypted AsyncStorage on this device. Session tokens are stored separately in SecureStore.
+While signed in, save a country using its bookmark on Home. Open it from Favourites and select **Add note**, enter a short note, then save it. Fully close and reopen the app, then check that the favourite and note are still present. Use **Edit note → Clear note → Save note** to remove the note while keeping the favourite. Removing a favourite with a saved note asks for confirmation.
+
+Favourites and notes are stored per account in unencrypted AsyncStorage on this device. Session tokens are stored separately in SecureStore.
 
 ## Country data
 

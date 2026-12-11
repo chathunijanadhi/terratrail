@@ -1,0 +1,117 @@
+import { useRef, useState } from 'react';
+import { Keyboard, StyleSheet, Text, View } from 'react-native';
+
+import { useAppDispatch, useAppSelector } from '../../app/hooks';
+import { Button } from '../../shared/components/Button';
+import { Input } from '../../shared/components/Input';
+import { lightTheme } from '../../shared/theme/lightTheme';
+import { selectAuthStatus } from '../auth/authSlice';
+import { selectCanChangeFavourites, selectFavouriteEntry, selectFavouritesStatus } from '../favourites/favouritesSlice';
+import { saveFavouriteNote } from '../favourites/favouritesSync';
+import { NOTE_MAX_LENGTH, noteSchema } from './noteValidation';
+
+function NoteEditor({ countryCode, note, onClose }: { countryCode: string; note: string; onClose: () => void }) {
+  const dispatch = useAppDispatch();
+  const canSave = useAppSelector(selectCanChangeFavourites);
+  const [draft, setDraft] = useState(note);
+  const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+
+  async function save() {
+    if (pending.current || !canSave) {
+      return;
+    }
+    const validation = noteSchema.safeParse(draft);
+    if (!validation.success) {
+      setError(validation.error.issues[0]?.message);
+      return;
+    }
+    pending.current = true;
+    setSaving(true);
+    setError(undefined);
+    try {
+      if (await dispatch(saveFavouriteNote(countryCode, draft))) {
+        Keyboard.dismiss();
+        onClose();
+      } else {
+        setError('Could not save your note. Your draft is still here. Try again.');
+      }
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View style={styles.section}>
+      <Input
+        label="Your travel note"
+        value={draft}
+        onChangeText={(value) => { setDraft(value); setError(undefined); }}
+        multiline
+        maxLength={NOTE_MAX_LENGTH}
+        editable={!saving}
+        style={styles.editor}
+        error={error}
+      />
+      <Text style={styles.count}>{draft.length} / {NOTE_MAX_LENGTH} characters</Text>
+      <Button label={saving ? 'Saving note…' : 'Save note'} disabled={saving || !canSave} onPress={() => { void save(); }} />
+      <View style={styles.actions}>
+        <Button
+          label="Clear note"
+          disabled={!draft || saving}
+          onPress={() => { setDraft(''); setError(undefined); }}
+        />
+        <Button label="Cancel" disabled={saving} onPress={() => { Keyboard.dismiss(); onClose(); }} />
+      </View>
+    </View>
+  );
+}
+
+export function PersonalNote({ countryCode }: { countryCode: string }) {
+  const entry = useAppSelector((state) => selectFavouriteEntry(state, countryCode));
+  const signedIn = useAppSelector(selectAuthStatus) === 'signed-in';
+  const ready = useAppSelector(selectFavouritesStatus) === 'ready';
+  const canEdit = useAppSelector(selectCanChangeFavourites);
+  const [editing, setEditing] = useState(false);
+
+  if (!signedIn || !ready) {
+    return null;
+  }
+
+  return (
+    <View style={styles.card}>
+      <Text accessibilityRole="header" style={styles.title}>Personal note</Text>
+      {entry ? (
+        editing ? (
+          <NoteEditor countryCode={countryCode} note={entry.note ?? ''} onClose={() => setEditing(false)} />
+        ) : (
+          <>
+            <Text style={styles.body}>{entry.note || 'Add a note about this country.'}</Text>
+            <Button label={entry.note ? 'Edit note' : 'Add note'} disabled={!canEdit} onPress={() => setEditing(true)} />
+          </>
+        )
+      ) : (
+        <Text style={styles.body}>Save this country to favourites to add a note.</Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    gap: lightTheme.spacing.md,
+    padding: lightTheme.spacing.lg,
+    borderWidth: 1,
+    borderColor: lightTheme.colors.border,
+    borderRadius: lightTheme.radii.md,
+    backgroundColor: lightTheme.colors.surface,
+  },
+  title: { ...lightTheme.typography.label, color: lightTheme.colors.primary },
+  body: { ...lightTheme.typography.body, color: lightTheme.colors.text },
+  section: { gap: lightTheme.spacing.sm },
+  editor: { minHeight: 120, textAlignVertical: 'top' },
+  count: { ...lightTheme.typography.label, color: lightTheme.colors.muted },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: lightTheme.spacing.sm },
+});
