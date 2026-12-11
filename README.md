@@ -18,7 +18,7 @@ TerraTrail is a planned cross-platform country discovery and personal travel jou
 
 ## Development status
 
-Milestone 01 provides an Expo app with a temporary TerraTrail setup screen.
+The app opens to a Login placeholder. When running with `npm start`, you can preview the Home, Favourites, Profile, and Country Details routes.
 
 Development will proceed in small, reviewable milestones. The student reviews, tests, commits and pushes each change manually.
 
@@ -31,13 +31,15 @@ npm ci
 npm start
 ```
 
-Scan the QR code with Expo Go on Android or the Camera app on iOS. On Windows, you can also press `a` with an Android emulator running. Confirm that the screen displays **TerraTrail** and **Project setup screen**.
+Scan the QR code with Expo Go on Android or the Camera app on iOS. On Windows, you can also press `a` with an Android emulator running.
+
+Open the registration placeholder and use the back button to return to Login. Select **Preview main tabs**, then open the sample country details from Home and Favourites. Use **Profile → Exit navigation preview** to return to Login. The preview uses temporary state and clears when the app reloads.
 
 ## Code checks
 
 Run `npm run lint` to check the source with Expo's ESLint rules and `npm run typecheck` to check it with strict TypeScript settings.
 
-Run `npm test` to run the Jest suite once. It includes a launch-screen test that runs without a device.
+Run `npm test` to run the Jest suite once. It includes navigation preview tests that run without a device.
 
 ## Key decisions
 

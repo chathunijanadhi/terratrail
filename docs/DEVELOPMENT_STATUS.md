@@ -82,7 +82,7 @@ Status: Committed as `55414ad` together with Milestone 04.
 
 ## Milestone 06 — Add shared screen and feedback components
 
-Status: Awaiting student review.
+Status: Committed as `ba3bb1e`.
 
 - [x] Add a safe-area screen wrapper and use it at launch.
 - [x] Add themed loading, error/retry, and empty states that accept screen-specific messages. The starter screen uses the empty-state component.
@@ -96,4 +96,20 @@ Status: Awaiting student review.
 - npm installation reported 22 moderate audit findings across the dependency tree and an optional watcher install-script warning.
 - Native inset layout and screen-reader announcements remain unverified on a device.
 
-Proposed next milestone after student review: Milestone 07, configure the Redux store and typed hooks.
+## Milestones 07 and 08 — Configure Redux and typed navigation
+
+Status: Awaiting student review as one commit.
+
+- [x] Create the Redux Toolkit store, mount the React Redux provider, and infer typed selector and dispatch hooks.
+- [x] Set up typed Login and Register routes, Home/Favourites/Profile tabs with Feather icons, and a country details route that receives only a country code.
+- [x] Use a development-only navigation preview with temporary, in-memory Redux state. Exiting the preview returns to Login. The Login and Register placeholders precede the real authentication work.
+
+### Verification
+
+- `npm test` passed all 10 tests in three suites. Navigation tests cover registration, opening details with `LK` from either tab, tab switching, and returning to Login.
+- `npm run lint`, `npm run typecheck`, and `npx expo install --check` passed. Expo Doctor passed all 20 checks.
+- `npx expo export --platform android --platform ios --output-dir dist/milestones-07-08` produced both Hermes bundles and included the Feather font.
+- npm installation reported 22 moderate audit findings across the dependency tree and an optional watcher install-script warning.
+- Native back gestures, icon rendering, and layout remain unverified on a device.
+
+Proposed next milestone after student review: Milestone 09, implement authentication validation.

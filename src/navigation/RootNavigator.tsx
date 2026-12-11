@@ -1,0 +1,92 @@
+import Feather from '@expo/vector-icons/Feather';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import type { ComponentProps } from 'react';
+
+import { useAppSelector } from '../app/hooks';
+import { lightTheme } from '../shared/theme/lightTheme';
+import {
+  CountryDetailsPlaceholder,
+  FavouritesPlaceholder,
+  HomePlaceholder,
+  LoginPlaceholder,
+  ProfilePlaceholder,
+  RegisterPlaceholder,
+} from './PlaceholderScreens';
+import type { AuthStackParamList, MainTabParamList, RootStackParamList } from './types';
+
+const RootStack = createNativeStackNavigator<RootStackParamList>();
+const AuthStack = createNativeStackNavigator<AuthStackParamList>();
+const Tabs = createBottomTabNavigator<MainTabParamList>();
+
+const tabIcons: Record<keyof MainTabParamList, ComponentProps<typeof Feather>['name']> = {
+  Home: 'globe',
+  Favourites: 'bookmark',
+  Profile: 'user',
+};
+
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: lightTheme.colors.accent,
+    background: lightTheme.colors.background,
+    card: lightTheme.colors.surface,
+    text: lightTheme.colors.text,
+    border: lightTheme.colors.border,
+    notification: lightTheme.colors.error,
+  },
+};
+
+function AuthNavigator() {
+  return (
+    <AuthStack.Navigator initialRouteName="Login">
+      <AuthStack.Screen name="Login" component={LoginPlaceholder} />
+      <AuthStack.Screen name="Register" component={RegisterPlaceholder} />
+    </AuthStack.Navigator>
+  );
+}
+
+function MainTabs() {
+  return (
+    <Tabs.Navigator
+      initialRouteName="Home"
+      screenOptions={({ route }) => ({
+        tabBarAccessibilityLabel: route.name,
+        tabBarActiveTintColor: lightTheme.colors.accent,
+        tabBarInactiveTintColor: lightTheme.colors.muted,
+        tabBarIcon: ({ color, size }) => (
+          <Feather name={tabIcons[route.name]} color={color} size={size} />
+        ),
+      })}
+    >
+      <Tabs.Screen name="Home" component={HomePlaceholder} />
+      <Tabs.Screen name="Favourites" component={FavouritesPlaceholder} />
+      <Tabs.Screen name="Profile" component={ProfilePlaceholder} />
+    </Tabs.Navigator>
+  );
+}
+
+export function RootNavigator() {
+  const previewActive = useAppSelector((state) => state.preview.active);
+
+  return (
+    <NavigationContainer theme={navigationTheme}>
+      <RootStack.Navigator>
+        {__DEV__ && previewActive ? (
+          <>
+            <RootStack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
+            <RootStack.Screen
+              name="CountryDetails"
+              component={CountryDetailsPlaceholder}
+              options={{ title: 'Country details' }}
+            />
+          </>
+        ) : (
+          <RootStack.Screen name="Auth" component={AuthNavigator} options={{ headerShown: false }} />
+        )}
+      </RootStack.Navigator>
+    </NavigationContainer>
+  );
+}

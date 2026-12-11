@@ -12,15 +12,29 @@
     "test": "jest --ci --runInBand"
   },
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|react-redux|immer))",
+      "/node_modules/react-native-reanimated/plugin/",
+      "/node_modules/@react-native/babel-preset/"
+    ]
   },
   "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-navigation/bottom-tabs": "7",
+    "@react-navigation/native": "7",
+    "@react-navigation/native-stack": "7",
+    "@reduxjs/toolkit": "^2.16.0",
     "expo": "~58.1.2",
+    "expo-asset": "~58.0.21",
+    "expo-font": "~58.0.12",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",
     "react-native": "0.88.2",
-    "react-native-safe-area-context": "~5.11.1"
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-redux": "^9.3.1"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.1",
