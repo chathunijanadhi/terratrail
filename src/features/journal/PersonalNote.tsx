@@ -61,10 +61,11 @@ function NoteEditor({ countryCode, note, onClose }: { countryCode: string; note:
       <ResponsiveActions>
         <Button
           label="Clear note"
+          variant="secondary"
           disabled={!draft || saving}
           onPress={() => { setDraft(''); setError(undefined); }}
         />
-        <Button label="Cancel" disabled={saving} onPress={() => { Keyboard.dismiss(); onClose(); }} />
+        <Button label="Cancel" variant="secondary" disabled={saving} onPress={() => { Keyboard.dismiss(); onClose(); }} />
       </ResponsiveActions>
     </View>
   );

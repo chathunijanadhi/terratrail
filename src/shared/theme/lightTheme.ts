@@ -1,12 +1,14 @@
 export const lightTheme = {
   colors: {
-    background: '#F5F7F4',
+    background: '#F0F8F7',
     surface: '#FFFFFF',
-    primary: '#123B36',
-    accent: '#166F65',
-    text: '#152B28',
-    muted: '#50635F',
-    border: '#D9E3DE',
+    primary: '#103B40',
+    accent: '#08756F',
+    text: '#102F33',
+    muted: '#49656A',
+    border: '#C5DDDA',
+    aqua: '#DAF2EE',
+    amber: '#FFD093',
     error: '#B42318',
   },
   spacing: {
@@ -18,12 +20,14 @@ export const lightTheme = {
     xxl: 32,
   },
   typography: {
+    display: { fontSize: 34, lineHeight: 39, fontWeight: '800', letterSpacing: -0.9 },
     heading: { fontSize: 28, lineHeight: 36, fontWeight: '700' },
     body: { fontSize: 16, lineHeight: 24 },
     label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   },
   radii: {
-    sm: 12,
-    md: 16,
+    sm: 14,
+    md: 20,
+    lg: 28,
   },
 } as const;

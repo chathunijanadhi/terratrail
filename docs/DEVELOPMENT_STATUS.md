@@ -414,3 +414,10 @@ Status: Code and automated checks committed as `57b09c2`. Milestone 51 device ex
 - On Windows with Node.js 26.13.1 and npm 11.20.0, `npm test` passed all 113 tests in 15 suites. `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
 - `package-lock.json` is tracked. Ignore rules cover local environment files, Expo caches, and generated builds.
 - No app code or dependencies changed in this batch. Android and iOS export evidence is recorded above for `57b09c2`. No Android or iOS runtime was available to capture screens or rerun the open native checks.
+
+## Interface refresh
+
+- Added coastal artwork, revised aqua and amber colors, and clearer primary and secondary actions. Home now supports quick search, horizontally scrollable region filters and a filtered country count. Login can fill the demo credentials without submitting, and Favourites preview links back to sign-in.
+- `npm test` passed 114 tests in 15 suites, including verification that filling demo credentials does not start a network request. Lint and strict TypeScript passed.
+- The Expo export to `dist/ui-refresh` produced Android and iOS Hermes bundles with the bundled coastline asset.
+- Updated device screenshots are pending.

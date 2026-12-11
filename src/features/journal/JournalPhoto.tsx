@@ -230,11 +230,11 @@ function PhotoControls({ savedFilename, ...scope }: PhotoJournalScope & { savedF
         {draft ? (
           <Button label="Save photo" disabled={Boolean(activity) || !canChange || brokenDraft === draft.filename} onPress={() => { void save(); }} />
         ) : null}
-        <Button label={draft || savedFilename ? 'Retake photo' : 'Take photo'} disabled={Boolean(activity)} onPress={() => { void choosePhoto('camera'); }} />
-        <Button label={draft || savedFilename ? 'Choose another photo' : 'Choose from gallery'} disabled={Boolean(activity)} onPress={() => { void choosePhoto('gallery'); }} />
-        {draft ? <Button label="Discard photo draft" disabled={Boolean(activity)} onPress={discard} /> : null}
+        <Button label={draft || savedFilename ? 'Retake photo' : 'Take photo'} variant={draft ? 'secondary' : 'primary'} disabled={Boolean(activity)} onPress={() => { void choosePhoto('camera'); }} />
+        <Button label={draft || savedFilename ? 'Choose another photo' : 'Choose from gallery'} variant="secondary" disabled={Boolean(activity)} onPress={() => { void choosePhoto('gallery'); }} />
+        {draft ? <Button label="Discard photo draft" variant="secondary" disabled={Boolean(activity)} onPress={discard} /> : null}
         {!draft && savedFilename ? (
-          <Button label="Remove photo" disabled={Boolean(activity) || !canChange} onPress={() => { void remove(); }} />
+          <Button label="Remove photo" variant="secondary" disabled={Boolean(activity) || !canChange} onPress={() => { void remove(); }} />
         ) : null}
       </ResponsiveActions>
     </View>

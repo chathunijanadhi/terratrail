@@ -146,12 +146,15 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
 const styles = StyleSheet.create({
   content: { gap: lightTheme.spacing.md },
   title: {
-    ...lightTheme.typography.heading,
+    ...lightTheme.typography.display,
     color: lightTheme.colors.primary,
   },
   description: {
     ...lightTheme.typography.body,
     color: lightTheme.colors.muted,
+    backgroundColor: lightTheme.colors.aqua,
+    borderRadius: lightTheme.radii.md,
+    padding: lightTheme.spacing.lg,
   },
   hint: {
     ...lightTheme.typography.label,

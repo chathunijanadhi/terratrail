@@ -85,8 +85,11 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
         refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refresh} />}
       >
         <View style={styles.content}>
-          <CountryFlag uri={summary.flagUrl} large />
-          <Text accessibilityRole="header" style={styles.title}>{summary.name}</Text>
+          <View style={styles.hero}>
+            <View style={styles.flag}><CountryFlag uri={summary.flagUrl} large /></View>
+            <Text accessibilityRole="header" style={styles.title}>{summary.name}</Text>
+            <Text style={styles.heroLabel}>{summary.code}</Text>
+          </View>
           {!country ? <Text style={styles.label}>{savedCountry ? 'Saved country snapshot' : 'Country list snapshot'}</Text> : null}
           <FavouriteButton country={summary} />
           <FavouritesStatus />
@@ -119,7 +122,10 @@ const styles = StyleSheet.create({
   screen: { padding: 0 },
   scrollContent: { padding: lightTheme.spacing.lg },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: lightTheme.spacing.md },
-  title: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },
+  hero: { backgroundColor: lightTheme.colors.primary, borderRadius: lightTheme.radii.lg, padding: lightTheme.spacing.xl, gap: lightTheme.spacing.sm },
+  flag: { width: 92, maxWidth: '100%', borderRadius: lightTheme.radii.sm, overflow: 'hidden' },
+  title: { ...lightTheme.typography.display, color: lightTheme.colors.surface },
+  heroLabel: { ...lightTheme.typography.label, color: lightTheme.colors.amber },
   facts: {
     gap: lightTheme.spacing.md,
     padding: lightTheme.spacing.lg,

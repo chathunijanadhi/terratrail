@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -37,11 +38,14 @@ export function ProfileScreen() {
   }
 
   return (
-    <Screen edges={['left', 'right']}>
+    <Screen edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
         {profile ? (
           <>
             <View style={styles.profile}>
+              <View style={styles.icon}>
+                <Feather name="user" size={26} color={lightTheme.colors.accent} accessible={false} />
+              </View>
               <Text accessibilityRole="header" style={styles.name}>
                 {profile.firstName} {profile.lastName}
               </Text>
@@ -73,16 +77,19 @@ export function ProfileScreen() {
 const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
-    justifyContent: 'center',
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     gap: lightTheme.spacing.md,
   },
   profile: {
-    padding: lightTheme.spacing.lg,
-    gap: lightTheme.spacing.xs,
-    backgroundColor: lightTheme.colors.surface,
-    borderRadius: lightTheme.radii.md,
+    padding: lightTheme.spacing.xl,
+    gap: lightTheme.spacing.sm,
+    backgroundColor: lightTheme.colors.aqua,
+    borderRadius: lightTheme.radii.lg,
   },
-  name: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },
+  icon: { alignSelf: 'flex-start', padding: lightTheme.spacing.md, backgroundColor: lightTheme.colors.surface, borderRadius: lightTheme.radii.md },
+  name: { ...lightTheme.typography.display, color: lightTheme.colors.primary },
   detail: { ...lightTheme.typography.body, color: lightTheme.colors.muted },
   error: { ...lightTheme.typography.body, color: lightTheme.colors.error },
 });

@@ -6,9 +6,10 @@ type ButtonProps = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  variant?: 'primary' | 'secondary';
 };
 
-export function Button({ label, onPress, disabled = false }: ButtonProps) {
+export function Button({ label, onPress, disabled = false, variant = 'primary' }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -17,11 +18,12 @@ export function Button({ label, onPress, disabled = false }: ButtonProps) {
       onPress={disabled ? undefined : onPress}
       style={({ pressed }) => [
         styles.button,
+        variant === 'secondary' && styles.secondary,
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.label, disabled && styles.disabledLabel]}>{label}</Text>
+      <Text style={[styles.label, variant === 'secondary' && styles.secondaryLabel, disabled && styles.disabledLabel]}>{label}</Text>
     </Pressable>
   );
 }
@@ -39,7 +41,12 @@ const styles = StyleSheet.create({
     backgroundColor: lightTheme.colors.primary,
   },
   pressed: {
-    backgroundColor: lightTheme.colors.accent,
+    opacity: 0.78,
+  },
+  secondary: {
+    backgroundColor: lightTheme.colors.aqua,
+    borderWidth: 1,
+    borderColor: lightTheme.colors.border,
   },
   disabled: {
     backgroundColor: lightTheme.colors.border,
@@ -53,4 +60,5 @@ const styles = StyleSheet.create({
   disabledLabel: {
     color: lightTheme.colors.muted,
   },
+  secondaryLabel: { color: lightTheme.colors.primary },
 });

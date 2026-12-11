@@ -55,8 +55,11 @@ function MainTabs() {
         tabBarAccessibilityLabel: route.name,
         tabBarActiveTintColor: lightTheme.colors.accent,
         tabBarInactiveTintColor: lightTheme.colors.muted,
-        tabBarIcon: ({ color, size }) => (
-          <Feather name={tabIcons[route.name]} color={color} size={size} />
+        headerShown: false,
+        tabBarItemStyle: { minHeight: 48 },
+        tabBarLabelStyle: { fontWeight: '700' },
+        tabBarIcon: ({ color, size, focused }) => (
+          <Feather name={tabIcons[route.name]} color={color} size={focused ? size + 2 : size} />
         ),
       })}
     >

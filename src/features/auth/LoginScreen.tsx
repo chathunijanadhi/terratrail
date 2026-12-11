@@ -10,10 +10,12 @@ import { openPreview } from '../../app/store';
 import type { AuthStackParamList } from '../../navigation/types';
 import { Button } from '../../shared/components/Button';
 import { Input } from '../../shared/components/Input';
+import { TravelHero } from '../../shared/components/TravelHero';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { AuthFormLayout } from './AuthFormLayout';
 import { AuthServiceError, login } from './authService';
 import { selectAuthStatus, selectSessionExpired, signInFailed, signInStarted, signInSucceeded } from './authSlice';
+import { credentialsForSignIn, demoCredentials } from './demoLogin';
 import { loginSchema, type LoginValues } from './schemas';
 import { saveSessionTokens, SessionStorageError } from './sessionStorage';
 
@@ -28,6 +30,7 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
     handleSubmit,
     reset,
     setFocus,
+    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
@@ -49,7 +52,7 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
 
     Keyboard.dismiss();
     try {
-      const { profile, tokens } = await login(values);
+      const { profile, tokens } = await login(credentialsForSignIn(values));
       if (!isCurrentRequest()) {
         return;
       }
@@ -78,15 +81,15 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
   return (
     <AuthFormLayout centered>
       <View style={styles.brand}>
-        <View style={styles.brandIcon}>
-          <Feather name="compass" size={28} color={lightTheme.colors.primary} accessible={false} />
-        </View>
-        <Text accessibilityRole="header" style={styles.title}>TerraTrail</Text>
-        <Text style={styles.description}>Sign in to discover countries and keep a travel journal.</Text>
+        <TravelHero compact>
+          <Feather name="compass" size={28} color={lightTheme.colors.amber} accessible={false} />
+          <Text accessibilityRole="header" style={styles.title}>TerraTrail</Text>
+          <Text style={styles.heroDescription}>Discover countries. Keep a travel journal.</Text>
+        </TravelHero>
       </View>
 
       {route.params?.registrationComplete ? (
-          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>
           Simulated registration complete. Sign in with the DummyJSON demo account below.
         </Text>
       ) : null}
@@ -168,9 +171,17 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
       </View>
 
       <View style={styles.demo}>
-        <Text style={styles.demoTitle}>DummyJSON demo account</Text>
-        <Text style={styles.description}>Username emilys</Text>
-        <Text style={styles.description}>Password emilyspass</Text>
+        <Text style={styles.demoTitle}>TerraTrail demo account</Text>
+        <Button
+          label="Fill demo credentials"
+          variant="secondary"
+          disabled={busy}
+          onPress={() => {
+            const { username, password } = demoCredentials();
+            setValue('username', username, { shouldValidate: true });
+            setValue('password', password, { shouldValidate: true });
+          }}
+        />
       </View>
 
       <Pressable
@@ -203,16 +214,11 @@ const styles = StyleSheet.create({
     gap: lightTheme.spacing.sm,
     marginBottom: lightTheme.spacing.xl,
   },
-  brandIcon: {
-    alignSelf: 'flex-start',
-    padding: lightTheme.spacing.md,
-    borderRadius: lightTheme.radii.md,
-    backgroundColor: lightTheme.colors.border,
-  },
   title: {
-    ...lightTheme.typography.heading,
-    color: lightTheme.colors.primary,
+    ...lightTheme.typography.display,
+    color: lightTheme.colors.surface,
   },
+  heroDescription: { ...lightTheme.typography.body, color: lightTheme.colors.surface },
   description: {
     ...lightTheme.typography.body,
     color: lightTheme.colors.muted,
@@ -223,7 +229,7 @@ const styles = StyleSheet.create({
   notice: {
     ...lightTheme.typography.body,
     color: lightTheme.colors.primary,
-    backgroundColor: lightTheme.colors.surface,
+    backgroundColor: lightTheme.colors.aqua,
     borderRadius: lightTheme.radii.sm,
     padding: lightTheme.spacing.lg,
     marginBottom: lightTheme.spacing.lg,
@@ -241,10 +247,13 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   demo: {
+    gap: lightTheme.spacing.sm,
     marginTop: lightTheme.spacing.xl,
     padding: lightTheme.spacing.lg,
     backgroundColor: lightTheme.colors.surface,
     borderRadius: lightTheme.radii.sm,
+    borderWidth: 1,
+    borderColor: lightTheme.colors.border,
   },
   demoTitle: {
     ...lightTheme.typography.label,

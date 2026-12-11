@@ -8,9 +8,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import App from '../App';
 import { closePreview, store } from '../src/app/store';
 import { sessionCleared } from '../src/features/auth/authSlice';
+import { readDemoEnvironment } from '../src/features/auth/demoEnvironment';
 import { countriesApi } from '../src/features/countries/countriesApi';
 import { CountryDetailsScreen } from '../src/features/countries/CountryDetailsScreen';
 import { readFavourites, writeFavourites } from '../src/features/favourites/favouritesStorage';
+
+jest.mock('../src/features/auth/demoEnvironment', () => ({
+  readDemoEnvironment: jest.fn(() => ({})),
+}));
 
 jest.mock('react-native-safe-area-context', () =>
   jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -77,6 +82,7 @@ beforeEach(async () => {
   store.dispatch(sessionCleared());
   await AsyncStorage.clear();
   jest.clearAllMocks();
+  jest.mocked(readDemoEnvironment).mockReturnValue({ username: undefined, password: undefined });
   jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     if (input instanceof Request && new URL(input.url).origin === 'https://countries.dev') {
@@ -335,6 +341,38 @@ test('reports a storage failure and keeps the user on Login', async () => {
   expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   expect(store.getState().auth).toEqual({ status: 'signed-out' });
   expect(screen.queryByLabelText('Home')).toBeNull();
+});
+
+test('fills the demo login without submitting credentials automatically', async () => {
+  const user = userEvent.setup();
+  await render(<App />);
+
+  await user.press(await screen.findByRole('button', { name: 'Fill demo credentials' }));
+  expect(screen.getByLabelText('Username')).toHaveDisplayValue('emilys');
+  expect(screen.getByLabelText('Password')).toHaveDisplayValue('emilyspass');
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('checks the local demo alias then signs in through DummyJSON and stores the session', async () => {
+  jest.mocked(readDemoEnvironment).mockReturnValue({ username: 'demo_alias', password: 'demo-password' });
+  const fetchMock = jest.mocked(fetch).mockResolvedValueOnce(json({ ...profile, ...tokens }));
+  const user = userEvent.setup();
+  await render(<App />);
+
+  await user.press(await screen.findByRole('button', { name: 'Fill demo credentials' }));
+  expect(screen.getByLabelText('Username')).toHaveDisplayValue('demo_alias');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'wrong-password');
+  await user.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findByText('The username or password is incorrect.')).toBeOnTheScreen();
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  await user.press(screen.getByRole('button', { name: 'Fill demo credentials' }));
+  await user.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
+  expect(fetchMock).toHaveBeenCalledWith('https://dummyjson.com/auth/login', expect.objectContaining({
+    body: JSON.stringify({ username: 'emilys', password: 'emilyspass' }),
+  }));
+  expect(SecureStore.setItemAsync).toHaveBeenCalledWith('terratrail.auth.tokens.v1', JSON.stringify(tokens), expect.any(Object));
 });
 
 test('toggles password visibility without losing the entered text', async () => {

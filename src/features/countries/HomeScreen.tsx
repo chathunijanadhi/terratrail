@@ -1,14 +1,16 @@
+import Feather from '@expo/vector-icons/Feather';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 
 import { useAppSelector } from '../../app/hooks';
 import type { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/components/FeedbackStates';
 import { Input } from '../../shared/components/Input';
 import { Screen } from '../../shared/components/Screen';
+import { TravelHero } from '../../shared/components/TravelHero';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { selectAuthProfile } from '../auth/authSlice';
 import { FavouritesStatus } from '../favourites/FavouritesStatus';
@@ -35,7 +37,7 @@ function RegionFilter({ regions, selected, onSelect }: {
   return (
     <View style={styles.filters}>
       <Text style={styles.label}>Region</Text>
-      <View style={styles.regions}>
+      <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regions}>
         {[null, ...regions].map((region) => {
           const active = region === selected;
           return (
@@ -49,11 +51,11 @@ function RegionFilter({ regions, selected, onSelect }: {
                 (active || pressed) && styles.filterActive,
               ]}
             >
-              <Text style={styles.filterText}>{region ?? 'All regions'}</Text>
+              <Text style={[styles.filterText, active && styles.filterTextActive]}>{region ?? 'All regions'}</Text>
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -72,6 +74,7 @@ export function HomeScreen({ navigation }: HomeProps) {
   const profile = useAppSelector(selectAuthProfile);
   const { data, isError, isFetching, error, refetch } = useGetCountriesQuery();
   const [search, setSearch] = useState('');
+  const searchInput = useRef<ComponentRef<typeof Input>>(null);
   const [region, setRegion] = useState<string | null>(null);
 
   const countries = data ?? noCountries;
@@ -108,7 +111,7 @@ export function HomeScreen({ navigation }: HomeProps) {
   );
 
   return (
-    <Screen edges={['left', 'right']} style={styles.screen}>
+    <Screen edges={['top', 'left', 'right']} style={styles.screen}>
       <FlatList
         testID="country-list"
         data={visibleCountries}
@@ -123,12 +126,28 @@ export function HomeScreen({ navigation }: HomeProps) {
         style={styles.list}
         ListHeaderComponent={(
           <View style={styles.header}>
-            <Text accessibilityRole="header" style={styles.title}>
-              {profile ? `Welcome, ${profile.firstName}` : 'Explore countries'}
-            </Text>
+            <TravelHero>
+              <Feather name="compass" size={27} color={lightTheme.colors.amber} accessible={false} />
+              <Text accessibilityRole="header" style={styles.heroTitle}>
+                {profile ? `Welcome, ${profile.firstName}` : 'Explore countries'}
+              </Text>
+              <Text style={styles.heroBody}>Find a destination for your travel journal.</Text>
+              {countries.length ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Start a country search"
+                  onPress={() => searchInput.current?.focus()}
+                  style={({ pressed }) => [styles.heroAction, pressed && styles.pressed]}
+                >
+                  <Feather name="search" size={17} color={lightTheme.colors.primary} accessible={false} />
+                  <Text style={styles.heroActionLabel}>Find a country</Text>
+                </Pressable>
+              ) : null}
+            </TravelHero>
             {countries.length > 0 ? (
               <>
                 <Input
+                  ref={searchInput}
                   label="Search countries"
                   value={search}
                   onChangeText={setSearch}
@@ -137,9 +156,18 @@ export function HomeScreen({ navigation }: HomeProps) {
                   autoCapitalize="none"
                   autoCorrect={false}
                 />
+                {search ? (
+                  <Pressable accessibilityRole="button" onPress={() => setSearch('')} style={styles.clear}>
+                    <Text style={styles.clearLabel}>Clear search</Text>
+                  </Pressable>
+                ) : null}
                 {regions.length > 0 ? (
                   <RegionFilter regions={regions} selected={selectedRegion} onSelect={setRegion} />
                 ) : null}
+                <View style={styles.listHeading}>
+                  <Text accessibilityRole="header" style={styles.sectionTitle}>Destinations</Text>
+                  <Text accessibilityLiveRegion="polite" style={styles.label}>{visibleCountries.length} countries</Text>
+                </View>
               </>
             ) : null}
             {isError && countries.length > 0 ? (
@@ -159,10 +187,23 @@ const styles = StyleSheet.create({
   list: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   content: { flexGrow: 1, padding: lightTheme.spacing.lg },
   header: { gap: lightTheme.spacing.md, marginBottom: lightTheme.spacing.lg },
-  title: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },
+  heroTitle: { ...lightTheme.typography.display, color: lightTheme.colors.surface },
+  heroBody: { ...lightTheme.typography.body, color: lightTheme.colors.surface },
+  heroAction: {
+    alignSelf: 'flex-start', minHeight: 48, flexDirection: 'row', alignItems: 'center',
+    gap: lightTheme.spacing.sm, marginTop: lightTheme.spacing.xs,
+    paddingHorizontal: lightTheme.spacing.md, paddingVertical: lightTheme.spacing.sm,
+    borderRadius: lightTheme.radii.sm, backgroundColor: lightTheme.colors.amber,
+  },
+  pressed: { opacity: 0.8 },
+  heroActionLabel: { ...lightTheme.typography.label, color: lightTheme.colors.primary, flexShrink: 1 },
+  clear: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
+  clearLabel: { ...lightTheme.typography.label, color: lightTheme.colors.accent },
+  listHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: lightTheme.spacing.sm },
+  sectionTitle: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },
   label: { ...lightTheme.typography.label, color: lightTheme.colors.text },
   filters: { gap: lightTheme.spacing.xs },
-  regions: { flexDirection: 'row', flexWrap: 'wrap', gap: lightTheme.spacing.sm },
+  regions: { gap: lightTheme.spacing.sm, paddingBottom: lightTheme.spacing.xs },
   filter: {
     minHeight: 48,
     minWidth: 48,
@@ -175,7 +216,8 @@ const styles = StyleSheet.create({
     borderRadius: lightTheme.radii.sm,
     backgroundColor: lightTheme.colors.surface,
   },
-  filterActive: { backgroundColor: lightTheme.colors.border, borderColor: lightTheme.colors.accent },
+  filterActive: { backgroundColor: lightTheme.colors.primary, borderColor: lightTheme.colors.primary },
   filterText: { ...lightTheme.typography.label, color: lightTheme.colors.primary },
+  filterTextActive: { color: lightTheme.colors.surface },
   separator: { height: lightTheme.spacing.sm },
 });
