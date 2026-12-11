@@ -47,7 +47,7 @@ While signed in, save a country using its bookmark on Home. Open it from Favouri
 
 Favourites and notes are stored per account in unencrypted AsyncStorage on this device. Session tokens are stored separately in SecureStore.
 
-For a saved country, open Details and choose **Take photo** or **Choose from gallery**. Camera access is optional, and the image picker can access the photo you select without requesting the whole gallery. A selected image becomes a local draft you can preview, replace, or discard. This version discards the draft when you leave Details. If Android restarts the app while the picker is open, reopen the country and choose the photo again.
+For a saved country, open Details and choose **Take photo** or **Choose from gallery**. Camera access is optional, and the image picker can access the photo you select without requesting the whole gallery. Preview your draft and tap **Save photo** to attach it. Saved attachments stay on the device for the signed-in account. To replace a photo, choose a new image and save it. To delete an attachment, tap **Remove photo**. Leaving Details discards any unsaved draft. If Android restarts the app while the picker is open, reopen the country and choose the photo again.
 
 ## Country data
 

@@ -39,10 +39,12 @@ export function FavouritesScreen({ navigation }: FavouritesProps) {
             onPress={(countryCode) => navigation.navigate('CountryDetails', { countryCode })}
             favouriteAction={<FavouriteButton country={item.country} compact />}
             noteSaved={Boolean(item.note)}
+            photoSaved={Boolean(item.photoFilename)}
           />
         )}
         ItemSeparatorComponent={Separator}
         contentContainerStyle={styles.content}
+        style={styles.list}
         ListHeaderComponent={(
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.title}>Saved countries</Text>
@@ -64,6 +66,7 @@ export function FavouritesScreen({ navigation }: FavouritesProps) {
 
 const styles = StyleSheet.create({
   screen: { padding: 0 },
+  list: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   content: { flexGrow: 1, padding: lightTheme.spacing.lg },
   header: { gap: lightTheme.spacing.sm, marginBottom: lightTheme.spacing.lg },
   title: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },

@@ -4,6 +4,7 @@ import { Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { Button } from '../../shared/components/Button';
 import { Input } from '../../shared/components/Input';
+import { ResponsiveActions } from '../../shared/components/ResponsiveActions';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { selectAuthStatus } from '../auth/authSlice';
 import { selectCanChangeFavourites, selectFavouriteEntry, selectFavouritesStatus } from '../favourites/favouritesSlice';
@@ -57,14 +58,14 @@ function NoteEditor({ countryCode, note, onClose }: { countryCode: string; note:
       />
       <Text style={styles.count}>{draft.length} / {NOTE_MAX_LENGTH} characters</Text>
       <Button label={saving ? 'Saving note…' : 'Save note'} disabled={saving || !canSave} onPress={() => { void save(); }} />
-      <View style={styles.actions}>
+      <ResponsiveActions>
         <Button
           label="Clear note"
           disabled={!draft || saving}
           onPress={() => { setDraft(''); setError(undefined); }}
         />
         <Button label="Cancel" disabled={saving} onPress={() => { Keyboard.dismiss(); onClose(); }} />
-      </View>
+      </ResponsiveActions>
     </View>
   );
 }
@@ -113,5 +114,4 @@ const styles = StyleSheet.create({
   section: { gap: lightTheme.spacing.sm },
   editor: { minHeight: 120, textAlignVertical: 'top' },
   count: { ...lightTheme.typography.label, color: lightTheme.colors.muted },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: lightTheme.spacing.sm },
 });

@@ -24,7 +24,7 @@ export function FavouriteButton({ country, compact = false }: { country: Country
     if (entry && hasJournal(entry)) {
       Alert.alert(
         `Remove ${country.name}?`,
-        'Removing this favourite also removes its journal entry, including any saved note.',
+        'Removing this favourite also removes its journal entry and any saved note or photo.',
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Remove', style: 'destructive', onPress: () => { void dispatch(toggleFavourite(country, entry)); } },

@@ -5,6 +5,10 @@ import { normalizeCountryCode } from '../countries/countryMapper';
 import type { CountrySummary } from '../countries/types';
 import { noteSchema } from '../journal/noteValidation';
 import {
+  discardSavedJournalPhoto, prepareSavedJournalPhoto, reconcileSavedJournalPhotos, serializeJournalPhotos,
+  type JournalPhotoDraft,
+} from '../journal/photoStorage';
+import {
   changeFinished,
   changeStarted,
   loadFailed,
@@ -18,6 +22,15 @@ import { hasJournal, type FavouriteChange, type FavouriteEntry } from './types';
 
 type FavouritesThunk<Result = void> = ThunkAction<Promise<Result>, RootState, unknown, UnknownAction>;
 
+export type PhotoJournalScope = { countryCode: string; ownerId: number; generation: string };
+
+function scopedEntry(state: RootState, scope: PhotoJournalScope) {
+  const { favourites } = state;
+  return favourites.status === 'ready' && favourites.ownerId === scope.ownerId && favourites.generation === scope.generation
+    ? selectFavouriteEntry(state, scope.countryCode)
+    : undefined;
+}
+
 export const hydrateFavourites = (): FavouritesThunk => async (dispatch, getState) => {
   const { auth, favourites } = getState();
   if (auth.status !== 'signed-in' || (favourites.status !== 'idle' && favourites.status !== 'load-failed')) {
@@ -28,14 +41,19 @@ export const hydrateFavourites = (): FavouritesThunk => async (dispatch, getStat
   const generation = nanoid();
   dispatch(loadStarted({ ownerId, generation }));
   try {
-    const entries = await readFavourites(ownerId);
+    const entries = await serializeJournalPhotos(ownerId, async () => {
+      const saved = await readFavourites(ownerId);
+      const referenced = new Set(saved.flatMap((entry) => entry.photoFilename ? [entry.photoFilename] : []));
+      reconcileSavedJournalPhotos(ownerId, referenced);
+      return saved;
+    });
     dispatch(loadSucceeded({ generation, entries }));
   } catch {
     dispatch(loadFailed(generation));
   }
 };
 
-const persistChange = (change: FavouriteChange): FavouritesThunk<boolean> => async (dispatch, getState) => {
+const persistChange = (change: FavouriteChange, obsoletePhoto?: string): FavouritesThunk<boolean> => async (dispatch, getState) => {
   const state = getState();
   const { favourites } = state;
   if (!selectCanChangeFavourites(state) || favourites.status !== 'ready') {
@@ -48,15 +66,18 @@ const persistChange = (change: FavouriteChange): FavouritesThunk<boolean> => asy
   if (updated.status !== 'ready' || updated.generation !== generation || !updated.pending) {
     return false;
   }
+  const entries = Object.values(updated.entries);
   try {
-    await writeFavourites(ownerId, Object.values(updated.entries));
-    dispatch(changeFinished({ generation, saved: true }));
-    const current = getState().favourites;
-    return current.status === 'ready' && current.generation === generation;
+    await writeFavourites(ownerId, entries);
   } catch {
     dispatch(changeFinished({ generation, saved: false }));
     return false;
   }
+  if (obsoletePhoto && !entries.some((entry) => entry.photoFilename === obsoletePhoto)) {
+    discardSavedJournalPhoto(ownerId, obsoletePhoto);
+  }
+  dispatch(changeFinished({ generation, saved: true }));
+  return true;
 };
 
 export const toggleFavourite = (country: CountrySummary, confirmedEntry?: FavouriteEntry): FavouritesThunk =>
@@ -71,7 +92,19 @@ export const toggleFavourite = (country: CountrySummary, confirmedEntry?: Favour
     }
     if (existing) {
       if (!hasJournal(existing) || confirmedEntry === existing) {
-        await dispatch(persistChange({ operation: 'remove', code }));
+        const { favourites } = getState();
+        const { photoFilename } = existing;
+        if (photoFilename && favourites.status === 'ready') {
+          const { ownerId, generation } = favourites;
+          const scope = { ownerId, generation, countryCode: code };
+          await serializeJournalPhotos(ownerId, async () => {
+            if (scopedEntry(getState(), scope) === existing) {
+              await dispatch(persistChange({ operation: 'remove', code }, photoFilename));
+            }
+          });
+        } else {
+          await dispatch(persistChange({ operation: 'remove', code }));
+        }
       }
       return;
     }
@@ -81,6 +114,52 @@ export const toggleFavourite = (country: CountrySummary, confirmedEntry?: Favour
       entry: { country: { code, name, capital, region, flagUrl }, addedAt: timestamp, updatedAt: timestamp },
     }));
   };
+
+export const saveFavouritePhoto = (scope: PhotoJournalScope, draft: JournalPhotoDraft): FavouritesThunk<boolean> =>
+  async (dispatch, getState) => {
+    if (draft.ownerId !== scope.ownerId) {
+      return false;
+    }
+    return serializeJournalPhotos(scope.ownerId, async () => {
+      const original = scopedEntry(getState(), scope);
+      if (!original || !selectCanChangeFavourites(getState())) {
+        return false;
+      }
+      let filename: string | undefined;
+      let committed = false;
+      try {
+        filename = await prepareSavedJournalPhoto(draft);
+        if (scopedEntry(getState(), scope) !== original) {
+          return false;
+        }
+        committed = await dispatch(persistChange({
+          operation: 'update',
+          code: scope.countryCode,
+          entry: { ...original, photoFilename: filename, updatedAt: new Date().toISOString() },
+        }, original.photoFilename));
+        return committed;
+      } catch {
+        return false;
+      } finally {
+        if (filename && !committed) {
+          discardSavedJournalPhoto(scope.ownerId, filename);
+        }
+      }
+    });
+  };
+
+export const removeFavouritePhoto = (scope: PhotoJournalScope, expectedFilename: string): FavouritesThunk<boolean> =>
+  async (dispatch, getState) => serializeJournalPhotos(scope.ownerId, async () => {
+    const original = scopedEntry(getState(), scope);
+    if (!original || original.photoFilename !== expectedFilename) {
+      return false;
+    }
+    const { photoFilename, ...entry } = original;
+    return dispatch(persistChange({
+      operation: 'update', code: scope.countryCode,
+      entry: { ...entry, updatedAt: new Date().toISOString() },
+    }, photoFilename));
+  });
 
 export const saveFavouriteNote = (code: string, draft: string): FavouritesThunk<boolean> =>
   async (dispatch, getState) => {

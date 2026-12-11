@@ -1,7 +1,10 @@
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
-import { discardJournalPhotoDraft, storeJournalPhotoDraft } from '../src/features/journal/photoStorage';
+import {
+  discardJournalPhotoDraft, discardSavedJournalPhoto, getSavedJournalPhotoUri, prepareSavedJournalPhoto,
+  reconcileSavedJournalPhotos, storeJournalPhotoDraft,
+} from '../src/features/journal/photoStorage';
 
 jest.mock('expo-file-system', () => ({
   Directory: jest.fn(),
@@ -115,4 +118,47 @@ test('discards a draft by reconstructing its per-owner path from the filename', 
   discardJournalPhotoDraft({ ownerId: draft.ownerId, filename: draft.filename });
   expect(Directory).toHaveBeenLastCalledWith(Paths.document, 'journal-photo-drafts', '42');
   expect(destination.delete).toHaveBeenCalledTimes(1);
+});
+
+test('promotes a verified draft to its owner’s saved directory and resolves it by basename', async () => {
+  const draft = { ownerId: 42, filename: 'photo-AAAAAAAAAAAAAAAAAAAAA.jpg', uri: picked.uri };
+  const drafts = {};
+  const savedDirectory = { create: jest.fn() };
+  const handle = { readBytes: jest.fn(async () => jpegHeader), close: jest.fn() };
+  const target = { uri: '', exists: false, size: 120, open: () => handle, delete: jest.fn() };
+  const source = {
+    exists: true, size: 120, open: () => handle,
+    copy: jest.fn(async () => { target.exists = true; }),
+  };
+  jest.mocked(Directory).mockImplementation((_root, directory) =>
+    (directory === 'journal-photo-drafts' ? drafts : savedDirectory) as Directory);
+  jest.mocked(File).mockImplementation((root, filename) => {
+    target.uri = `file:///app/Documents/journal-photos/42/${filename}`;
+    return (root === drafts ? source : target) as unknown as File;
+  });
+
+  const filename = await prepareSavedJournalPhoto(draft);
+  expect(filename).toMatch(/^photo-[\w-]{21}\.jpg$/);
+  expect(Directory).toHaveBeenCalledWith(Paths.document, 'journal-photos', '42');
+  expect(File).toHaveBeenCalledWith(drafts, draft.filename);
+  expect(File).not.toHaveBeenCalledWith(picked.uri);
+  expect(source.copy).toHaveBeenCalledWith(target);
+  expect(handle.close).toHaveBeenCalledTimes(2);
+  expect(getSavedJournalPhotoUri(42, filename)).toBe(target.uri);
+  expect(getSavedJournalPhotoUri(42, '../other.jpg')).toBeNull();
+  discardSavedJournalPhoto(42, filename);
+  expect(target.delete).toHaveBeenCalledTimes(1);
+});
+
+test('cleans up only generated files with no saved reference', () => {
+  const retained = 'photo-AAAAAAAAAAAAAAAAAAAAA.jpg';
+  const files = [retained, 'photo-BBBBBBBBBBBBBBBBBBBBB.jpg', 'unrelated.jpg'].map((name) =>
+    Object.setPrototypeOf({ name, exists: true, delete: jest.fn() }, File.prototype));
+  jest.mocked(Directory).mockImplementation(() => ({ exists: true, list: () => files }) as unknown as Directory);
+
+  reconcileSavedJournalPhotos(42, new Set([retained]));
+
+  expect(files[0]?.delete).not.toHaveBeenCalled();
+  expect(files[1]?.delete).toHaveBeenCalledTimes(1);
+  expect(files[2]?.delete).not.toHaveBeenCalled();
 });

@@ -30,6 +30,7 @@ const styles = StyleSheet.create({
   button: {
     minWidth: 48,
     minHeight: 48,
+    maxWidth: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: lightTheme.spacing.lg,
@@ -47,6 +48,7 @@ const styles = StyleSheet.create({
     ...lightTheme.typography.label,
     color: lightTheme.colors.surface,
     textAlign: 'center',
+    flexShrink: 1,
   },
   disabledLabel: {
     color: lightTheme.colors.muted,

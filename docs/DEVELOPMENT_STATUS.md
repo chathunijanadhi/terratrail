@@ -336,7 +336,7 @@ Status: Committed together as `95a1a35`.
 
 ## Milestones 37–41 — Add photo controls, capture, and private draft storage
 
-Status: Awaiting student review as one commit.
+Status: Committed together as `298e466`.
 
 - [x] Milestone 37. Show camera, gallery, preview, replacement and discard actions for favourites.
 - [x] Milestone 38. Request camera access at the point of use. Offer Settings after permanent denial and use the gallery's selected-image grant without requesting broad access. On Android versions before 10, Expo ImagePicker can also request legacy write access when opening the camera.
@@ -353,4 +353,28 @@ Status: Awaiting student review as one commit.
 - npm reported 22 moderate audit findings, the same count as Milestone 31, and an optional watcher install-script warning.
 - Native picker behavior and actual photo file writes remain unverified on a device. If Android restarts the activity during the picker, reopen Details and choose the photo again. Saving the relative filename in the journal is Milestone 42.
 
-Proposed next milestone after student review: Milestone 42, connect photo attachment persistence.
+## Milestones 42–46 — Persist journal photos and refine responsive layouts
+
+Status: Awaiting student review as one commit.
+
+- [x] Milestone 42. Save each photo in a private account directory and store its relative filename in the corresponding country record. Resolve the photo when opening a saved journal after a session reload.
+- [x] Milestone 43. Copy and verify the replacement, write its reference, then delete the old file. Keep the saved photo and the draft available for retry if the write fails.
+- [x] Milestone 44. Remove the photo reference before deleting its file. Removing a favourite with a journal requires confirmation. Cleanup keeps files that another entry still references.
+- [x] Milestone 45. Show recovery actions for missing or unreadable photos, continue to offer device Settings on permanent camera denial, and prevent a pending photo operation from applying to a different account. Reconcile unreferenced generated files after successful metadata hydration.
+- [x] Milestone 46. Stack journal actions on narrow screens and at large text sizes. Cap list widths on larger screens, allow button labels to wrap, and retain 48-unit targets.
+
+### Verification
+
+- `npm test` passed all 108 tests in 15 suites. The new tests cover photo persistence after session rehydration with mocked native storage, replacement and removal failures, missing files, cleanup order, an account switch during a photo save, and responsive layouts with simulated window sizes and font scales.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- `npx expo export --platform android --platform ios --output-dir dist/milestones-42-46` produced both Hermes bundles.
+- Physical-device photo capture, process restart, keyboard layout, and screen-reader behavior remain unverified.
+
+### Device checks to run
+
+1. Run `npm start` and open the app. Save a country, add a note, and attach a gallery photo. Fully close and reopen the app, then open that country from Favourites and check both the note and the photo.
+2. Replace the photo using the camera, restart, then remove the photo and restart again. Check that the note is still present. Add a photo again and test both cancelling and confirming favourite removal.
+3. Deny camera access and check the Settings action when access has been permanently denied. Cancel the gallery picker and check that the saved photo remains visible.
+4. Try a narrow phone and a larger display, with large system text and TalkBack or VoiceOver enabled. Check that photo and note actions are labelled, reach every action, and confirm that the multiline note editor and its Save and Cancel buttons can be reached with the keyboard open.
+
+Proposed next milestone after student review: Milestone 47, optimize list rendering and image loading.

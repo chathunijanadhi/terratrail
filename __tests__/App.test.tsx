@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import { Alert } from 'react-native';
+import { Alert, Keyboard } from 'react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -487,6 +487,7 @@ test('switches to Favourites and exits the preview from Profile', async () => {
 });
 
 test('opens a saved country snapshot and allows editing its note when detail loading fails', async () => {
+  const dismissKeyboard = jest.spyOn(Keyboard, 'dismiss');
   const original = 'My original note';
   await writeFavourites(1, [{ ...savedEntry, note: original }]);
   jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify(tokens));
@@ -508,6 +509,7 @@ test('opens a saved country snapshot and allows editing its note when detail loa
   await user.press(screen.getByRole('button', { name: 'Edit note' }));
   expect(screen.getByLabelText('Your travel note')).toHaveDisplayValue(original);
   expect(screen.getByLabelText('Your travel note')).toHaveProp('maxLength', 300);
+  expect(screen.getByLabelText('Your travel note')).toHaveProp('multiline', true);
   await user.press(screen.getByRole('button', { name: 'Clear note' }));
   expect(screen.getByText('0 / 300 characters')).toBeOnTheScreen();
   await user.press(screen.getByRole('button', { name: 'Cancel' }));
@@ -521,8 +523,10 @@ test('opens a saved country snapshot and allows editing its note when detail loa
   expect(screen.getByLabelText('Your travel note')).toHaveDisplayValue('  New draft\nSecond line  ');
   expect((await readFavourites(1))[0]?.note).toBe(original);
 
+  dismissKeyboard.mockClear();
   await user.press(screen.getByRole('button', { name: 'Save note' }));
   expect(await screen.findByText('New draft\nSecond line')).toBeOnTheScreen();
+  expect(dismissKeyboard).toHaveBeenCalled();
   expect((await readFavourites(1))[0]?.note).toBe('New draft\nSecond line');
 
   await unmount();

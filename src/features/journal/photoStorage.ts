@@ -8,14 +8,15 @@ const maxEdge = 1600;
 const maxBytes = 3 * 1024 * 1024;
 const draftName = /^photo-[A-Za-z0-9_-]{21}\.jpg$/;
 const sweptOwners = new Set<number>();
+const pendingPhotoOperations = new Map<number, Promise<void>>();
 
 export type JournalPhotoDraft = { ownerId: number; filename: string; uri: string };
 
-function draftDirectory(ownerId: number): Directory {
+function ownerDirectory(ownerId: number, root: 'journal-photo-drafts' | 'journal-photos'): Directory {
   if (!Number.isSafeInteger(ownerId) || ownerId <= 0) {
     throw new Error('Invalid photo owner.');
   }
-  return new Directory(Paths.document, 'journal-photo-drafts', String(ownerId));
+  return new Directory(Paths.document, root, String(ownerId));
 }
 
 function tryDelete(file: File | undefined) {
@@ -24,12 +25,12 @@ function tryDelete(file: File | undefined) {
       file.delete();
     }
   } catch {
-    // A leftover draft can be swept on a subsequent app launch.
+    // A later draft sweep or attachment reconciliation can retry cleanup.
   }
 }
 
 function prepareDirectory(ownerId: number): Directory {
-  const directory = draftDirectory(ownerId);
+  const directory = ownerDirectory(ownerId, 'journal-photo-drafts');
   directory.create({ intermediates: true, idempotent: true });
   if (!sweptOwners.has(ownerId)) {
     for (const item of directory.list()) {
@@ -107,8 +108,86 @@ export function discardJournalPhotoDraft({ ownerId, filename }: Pick<JournalPhot
   if (!draftName.test(filename)) {
     throw new Error('Invalid photo draft name.');
   }
-  const file = new File(draftDirectory(ownerId), filename);
+  const file = new File(ownerDirectory(ownerId, 'journal-photo-drafts'), filename);
   if (file.exists) {
     file.delete();
   }
+}
+
+function savedFile(ownerId: number, filename: string): File {
+  if (!draftName.test(filename)) {
+    throw new Error('Invalid journal photo name.');
+  }
+  return new File(ownerDirectory(ownerId, 'journal-photos'), filename);
+}
+
+export async function prepareSavedJournalPhoto(draft: JournalPhotoDraft): Promise<string> {
+  if (!draftName.test(draft.filename)) {
+    throw new Error('Invalid photo draft name.');
+  }
+  const source = new File(ownerDirectory(draft.ownerId, 'journal-photo-drafts'), draft.filename);
+  await verifyJpeg(source);
+
+  const directory = ownerDirectory(draft.ownerId, 'journal-photos');
+  directory.create({ intermediates: true, idempotent: true });
+  const filename = `photo-${nanoid()}.jpg`;
+  const target = new File(directory, filename);
+  if (target.exists) {
+    throw new Error('The new photo filename is already in use.');
+  }
+  try {
+    await source.copy(target);
+    await verifyJpeg(target);
+    return filename;
+  } catch (error) {
+    tryDelete(target);
+    throw error;
+  }
+}
+
+export function getSavedJournalPhotoUri(ownerId: number, filename: string): string | null {
+  try {
+    const file = savedFile(ownerId, filename);
+    return file.exists && file.size >= 3 && file.size <= maxBytes ? file.uri : null;
+  } catch {
+    return null;
+  }
+}
+
+export function discardSavedJournalPhoto(ownerId: number, filename: string) {
+  try {
+    if (draftName.test(filename)) {
+      tryDelete(savedFile(ownerId, filename));
+    }
+  } catch {
+    // A later journal load can retry cleanup.
+  }
+}
+
+export function reconcileSavedJournalPhotos(ownerId: number, retained: ReadonlySet<string>) {
+  try {
+    const directory = ownerDirectory(ownerId, 'journal-photos');
+    if (directory.exists) {
+      for (const file of directory.list()) {
+        if (file instanceof File && draftName.test(file.name) && !retained.has(file.name)) {
+          tryDelete(file);
+        }
+      }
+    }
+  } catch {
+    // Unavailable file storage must not prevent journal metadata from loading.
+  }
+}
+
+// A sign-in read and its cleanup wait for any in-flight attachment change for that account.
+export function serializeJournalPhotos<T>(ownerId: number, operation: () => Promise<T>): Promise<T> {
+  const result = (pendingPhotoOperations.get(ownerId) ?? Promise.resolve()).then(operation);
+  const settled = result.then(() => undefined, () => undefined);
+  pendingPhotoOperations.set(ownerId, settled);
+  void settled.then(() => {
+    if (pendingPhotoOperations.get(ownerId) === settled) {
+      pendingPhotoOperations.delete(ownerId);
+    }
+  });
+  return result;
 }

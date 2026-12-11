@@ -121,6 +121,7 @@ export function HomeScreen({ navigation }: HomeProps) {
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
+        style={styles.list}
         ListHeaderComponent={(
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.title}>
@@ -156,6 +157,7 @@ export function HomeScreen({ navigation }: HomeProps) {
 
 const styles = StyleSheet.create({
   screen: { padding: 0 },
+  list: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   content: { flexGrow: 1, padding: lightTheme.spacing.lg },
   header: { gap: lightTheme.spacing.md, marginBottom: lightTheme.spacing.lg },
   title: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },
@@ -164,6 +166,8 @@ const styles = StyleSheet.create({
   regions: { flexDirection: 'row', flexWrap: 'wrap', gap: lightTheme.spacing.sm },
   filter: {
     minHeight: 48,
+    minWidth: 48,
+    maxWidth: '100%',
     justifyContent: 'center',
     paddingHorizontal: lightTheme.spacing.md,
     paddingVertical: lightTheme.spacing.xs,
