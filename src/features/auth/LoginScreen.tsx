@@ -17,7 +17,7 @@ import { selectAuthStatus, signInFailed, signInStarted, signInSucceeded } from '
 import { loginSchema, type LoginValues } from './schemas';
 import { saveSessionTokens, SessionStorageError } from './sessionStorage';
 
-export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
+export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
   const appStore = useAppStore();
   const { dispatch } = appStore;
   const authStatus = useAppSelector(selectAuthStatus);
@@ -40,6 +40,7 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
     }
 
     const { payload: requestId } = dispatch(signInStarted());
+    navigation.setParams({ registrationComplete: undefined });
     const isCurrentRequest = () => {
       const { auth } = appStore.getState();
       return auth.status === 'signing-in' && auth.requestId === requestId;
@@ -82,6 +83,12 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
         <Text accessibilityRole="header" style={styles.title}>TerraTrail</Text>
         <Text style={styles.description}>Sign in to discover countries and keep a travel journal.</Text>
       </View>
+
+      {route.params?.registrationComplete ? (
+        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.registrationNotice}>
+          Simulated registration complete. Sign in with the DummyJSON demo account below.
+        </Text>
+      ) : null}
 
       <View style={styles.form}>
         <Controller
@@ -163,7 +170,10 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
       <Pressable
         accessibilityRole="link"
         disabled={busy}
-        onPress={() => navigation.navigate('Register')}
+        onPress={() => {
+          navigation.setParams({ registrationComplete: undefined });
+          navigation.navigate('Register');
+        }}
         style={styles.secondaryAction}
       >
         <Text style={styles.linkText}>Create an account</Text>
@@ -203,6 +213,14 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: lightTheme.spacing.md,
+  },
+  registrationNotice: {
+    ...lightTheme.typography.body,
+    color: lightTheme.colors.primary,
+    backgroundColor: lightTheme.colors.surface,
+    borderRadius: lightTheme.radii.sm,
+    padding: lightTheme.spacing.lg,
+    marginBottom: lightTheme.spacing.lg,
   },
   visibilityToggle: {
     minHeight: 48,

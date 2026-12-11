@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Keyboard, Pressable, StyleSheet, Text, View, type TextInputProps } from 'react-native';
 
@@ -8,6 +9,7 @@ import { Button } from '../../shared/components/Button';
 import { Input } from '../../shared/components/Input';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { AuthFormLayout } from './AuthFormLayout';
+import { AuthServiceError, register } from './authService';
 import { registerSchema, type RegisterValues } from './schemas';
 
 type RegistrationField = Pick<TextInputProps, 'autoComplete' | 'autoCapitalize' | 'keyboardType' | 'secureTextEntry'> & {
@@ -26,9 +28,11 @@ const fields: readonly RegistrationField[] = [
 ];
 
 export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Register'>) {
+  const submissionPending = useRef(false);
   const {
     control,
     handleSubmit,
+    reset,
     setError,
     setFocus,
     formState: { errors, isSubmitting },
@@ -44,10 +48,32 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
     resolver: zodResolver(registerSchema),
   });
 
-  const submit = handleSubmit(() => {
-    Keyboard.dismiss();
-    setError('root.service', { message: 'Registration will be available once the service is connected.' });
-  });
+  async function submit() {
+    if (submissionPending.current) {
+      return;
+    }
+
+    submissionPending.current = true;
+    try {
+      await handleSubmit(async (values) => {
+        Keyboard.dismiss();
+        await register(values);
+        if (navigation.isFocused()) {
+          reset();
+          navigation.popTo('Login', { registrationComplete: true });
+        }
+      })();
+    } catch (error) {
+      if (navigation.isFocused()) {
+        const message = error instanceof AuthServiceError
+          ? error.message
+          : 'Registration failed. Please try again.';
+        setError('root.service', { message });
+      }
+    } finally {
+      submissionPending.current = false;
+    }
+  }
 
   return (
     <AuthFormLayout edges={['left', 'right', 'bottom']}>

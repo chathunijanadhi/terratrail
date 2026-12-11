@@ -204,7 +204,7 @@ Status: Committed as `276896c`.
 
 ## Milestone 15 — Connect Login and secure session flow
 
-Status: Awaiting student review.
+Status: Committed as `3db8a42`.
 
 - [x] Submit validated Login values to DummyJSON and keep the form busy through the response and token write.
 - [x] Clear the form and publish the sanitized profile only after SecureStore saves the token pair. The authenticated navigation stack starts at Home.
@@ -217,4 +217,19 @@ Status: Awaiting student review.
 - `npx expo export --platform android --platform ios --output-dir dist/milestone-15` produced both Hermes bundles.
 - On-device sign-in and native storage remain unverified. Registration submission, startup session restoration, and logout are covered by upcoming milestones.
 
-Proposed next milestone after student review: Milestone 16, connect simulated registration.
+## Milestone 16 — Connect simulated registration
+
+Status: Awaiting student review.
+
+- [x] Submit validated registration fields through DummyJSON. Prevent duplicate requests while the form is submitting.
+- [x] Clear the registration form after a successful response and return to Login with a simulation confirmation and demo sign-in guidance.
+- [x] Keep entered fields available for retry when DummyJSON rejects a request.
+
+### Verification
+
+- `npm test` passed all 50 tests in seven suites. App tests cover field validation, submission state, a successful redirect, and a rejected request.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- `npx expo export --platform android --platform ios --output-dir dist/milestone-16` produced both Hermes bundles.
+- The registration endpoint passed a live smoke test in Milestone 12. This milestone verified the app flow with a mocked network boundary. On-device submission remains unverified.
+
+Proposed next milestone after student review: Milestone 17, restore sessions on app launch.

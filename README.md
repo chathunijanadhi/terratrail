@@ -35,7 +35,7 @@ Scan the QR code with Expo Go on Android or the Camera app on iOS. On Windows, y
 
 Tap **Sign in** with blank fields to check field errors. Try an incorrect password to see the login error.
 
-Choose **Create an account** to open Register. Try an invalid email and mismatched passwords, then correct the fields and submit to see the registration service-status message. Use **Back to sign in** to return to Login. DummyJSON registration is simulated, and the app will use the public demo credentials for sign-in.
+Choose **Create an account** to open Register. Try an invalid email and mismatched passwords, then correct the fields and submit using fictional details. A successful simulation returns to Login with a confirmation. Sign in with the public DummyJSON demo credentials displayed there.
 
 Select **Preview main tabs**, then open the sample country details from Home and Favourites. Use **Profile → Exit navigation preview** to return to Login. The preview uses temporary state and clears when the app reloads.
 

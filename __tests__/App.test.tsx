@@ -22,6 +22,22 @@ const profile = {
   email: 'traveller@example.com',
 };
 const tokens = { accessToken: 'mock-access-token', refreshToken: 'mock-refresh-token' };
+const registration = {
+  firstName: 'Samira',
+  lastName: 'Perera',
+  username: 'samira_24',
+  email: 'samira@example.com',
+  password: 'Coast2024',
+};
+
+async function fillRegistration(email: string, confirmation: string) {
+  await fireEvent.changeText(await screen.findByLabelText('First name'), registration.firstName);
+  await fireEvent.changeText(screen.getByLabelText('Last name'), registration.lastName);
+  await fireEvent.changeText(screen.getByLabelText('Username'), registration.username);
+  await fireEvent.changeText(screen.getByLabelText('Email'), email);
+  await fireEvent.changeText(screen.getByLabelText('Password'), registration.password);
+  await fireEvent.changeText(screen.getByLabelText('Confirm password'), confirmation);
+}
 
 beforeEach(() => {
   store.dispatch(closePreview());
@@ -45,31 +61,58 @@ test('opens the registration form from Login and returns to Login', async () => 
   expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
 });
 
-test('shows registration errors by field and reports the pending service for valid input', async () => {
+test('validates registration, then returns to Login after a successful simulation', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockReturnValueOnce(promise);
   const user = userEvent.setup();
   await render(<App />);
   await user.press(screen.getByRole('link', { name: 'Create an account' }));
 
-  await fireEvent.changeText(await screen.findByLabelText('First name'), 'Samira');
-  await fireEvent.changeText(screen.getByLabelText('Last name'), 'Perera');
-  await fireEvent.changeText(screen.getByLabelText('Username'), 'samira_24');
-  await fireEvent.changeText(screen.getByLabelText('Email'), 'samira@');
-  await fireEvent.changeText(screen.getByLabelText('Password'), 'Coast2024');
-  await fireEvent.changeText(screen.getByLabelText('Confirm password'), 'Coast2025');
+  await fillRegistration('samira@', 'Coast2025');
   await user.press(screen.getByRole('button', { name: 'Register' }));
 
   expect(await screen.findByText('Enter a valid email address.')).toBeOnTheScreen();
   expect(screen.getByText('Passwords must match.')).toBeOnTheScreen();
   expect(screen.getByLabelText('Confirm password')).toHaveProp('secureTextEntry', true);
+  expect(fetchMock).not.toHaveBeenCalled();
 
-  await fireEvent.changeText(screen.getByLabelText('Email'), 'samira@example.com');
-  await fireEvent.changeText(screen.getByLabelText('Confirm password'), 'Coast2024');
+  await fireEvent.changeText(screen.getByLabelText('Email'), registration.email);
+  await fireEvent.changeText(screen.getByLabelText('Confirm password'), registration.password);
+  await user.press(screen.getByRole('button', { name: 'Register' }));
+
+  const submitting = await screen.findByRole('button', { name: 'Submitting…' });
+  expect(submitting).toBeDisabled();
+  await user.press(submitting);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock).toHaveBeenCalledWith('https://dummyjson.com/users/add', expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify(registration),
+  }));
+
+  await act(async () => { resolve(new Response(JSON.stringify({ id: 209 }), { status: 201 })); });
+  expect(await screen.findByRole('alert', {
+    name: 'Simulated registration complete. Sign in with the DummyJSON demo account below.',
+  })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Confirm password')).toBeNull();
+  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+  expect(store.getState().auth).toEqual({ status: 'signed-out' });
+});
+
+test('reports a registration error and retains the form for retry', async () => {
+  jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 422 }));
+  const user = userEvent.setup();
+  await render(<App />);
+  await user.press(screen.getByRole('link', { name: 'Create an account' }));
+  await fillRegistration(registration.email, registration.password);
   await user.press(screen.getByRole('button', { name: 'Register' }));
 
   expect(await screen.findByRole('alert', {
-    name: 'Registration will be available once the service is connected.',
+    name: 'DummyJSON rejected the registration details.',
   })).toBeOnTheScreen();
-  expect(screen.queryByText('Passwords must match.')).toBeNull();
+  expect(screen.getByLabelText('Email')).toHaveDisplayValue(registration.email);
+  expect(screen.getByRole('button', { name: 'Register' })).toBeEnabled();
+  expect(store.getState().auth).toEqual({ status: 'signed-out' });
 });
 
 test('shows field errors and keeps Login open when DummyJSON rejects credentials', async () => {
