@@ -23,7 +23,7 @@ Status: Committed as `83eee62`.
 
 ## Milestone 02 — Configure TypeScript and ESLint
 
-Status: Awaiting student review.
+Status: Committed as `dc8c602`.
 
 - [x] Enable strict TypeScript checks while retaining Expo's base configuration.
 - [x] Configure Expo's flat ESLint preset and exclude generated directories.
@@ -37,4 +37,20 @@ Status: Awaiting student review.
 - npm flagged ESLint 9 as deprecated. Expo's current preset includes React and import plugins whose peer ranges stop at ESLint 9, so this milestone keeps Expo's compatible resolution. npm also reported three moderate-severity audit findings, the same count as Milestone 01.
 - Device launch is still pending from Milestone 01. Jest is scheduled for Milestone 03.
 
-Proposed next milestone after student review: Milestone 03, configure Jest.
+## Milestone 03 — Configure Jest
+
+Status: Awaiting student review.
+
+- [x] Add Jest 30, the SDK 58 `jest-expo` preset with its built-in native mocks, and React Native Testing Library.
+- [x] Add a single-run `npm test` command and TypeScript definitions for tests.
+- [x] Test that the actual starter screen exposes the TerraTrail heading by accessibility role and displays its setup message.
+
+### Verification
+
+- `npm test` passed one suite and one test.
+- `npm run lint` and `npm run typecheck` passed.
+- `npx expo install --check` passed. `npx expo-doctor` passed all 20 checks.
+- The first npm install ended with a connection reset. The retry succeeded and npm reported transitive dependency deprecations and an unapproved optional watcher install script. All project checks above ran successfully.
+- Physical device launch remains pending from Milestone 01.
+
+Proposed next milestone after student review: Milestone 04, establish application theme tokens.

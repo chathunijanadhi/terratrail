@@ -37,6 +37,8 @@ Scan the QR code with Expo Go on Android or the Camera app on iOS. On Windows, y
 
 Run `npm run lint` to check the source with Expo's ESLint rules and `npm run typecheck` to check it with strict TypeScript settings.
 
+Run `npm test` to run the Jest suite once. It includes a launch-screen test that runs without a device.
+
 ## Key decisions
 
 Expo and TypeScript are the proposed starting point. The remaining architecture decisions, their rationale in the student's own words, test evidence and application screenshots will be documented as development proceeds.
