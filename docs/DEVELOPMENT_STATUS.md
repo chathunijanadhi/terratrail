@@ -144,7 +144,7 @@ Status: Committed as `ae579a6`.
 
 ## Milestone 11 — Build the Register screen
 
-Status: Awaiting student review.
+Status: Committed as `7b13a50`.
 
 - [x] Replace the Register placeholder with a six-field form using the existing registration schema. Show username and password requirements and field-level errors.
 - [x] Clarify that DummyJSON simulates registration and direct users to the demo credentials on Login. Valid submissions display the registration service status.
@@ -157,4 +157,19 @@ Status: Awaiting student review.
 - `npx expo export --platform android --platform ios --output-dir dist/milestone-11` produced both Hermes bundles.
 - Native keyboard behavior, autofill, and layout at larger text sizes remain unverified on a device.
 
-Proposed next milestone after student review: Milestone 12, integrate the DummyJSON authentication service.
+## Milestone 12 — Integrate the DummyJSON authentication service
+
+Status: Awaiting student review.
+
+- [x] Add typed HTTPS requests for Login and simulated Register. Keep password confirmation out of the registration request and discard fields echoed by that endpoint.
+- [x] Validate successful responses. Return the login profile and token pair separately, and return only the simulated registration ID.
+- [x] Distinguish invalid credentials, registration rejection, rate limits, service failures, network errors, timeouts, and invalid responses. Requests use a ten-second timeout with no automatic POST retries.
+
+### Verification
+
+- `npm test` passed 36 tests in five suites, including ten authentication service cases.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- Live smoke requests from Node.js passed against `POST /auth/login` using public demo credentials and `POST /users/add` using synthetic data. The login returned a validated profile and both tokens, and registration returned a validated simulated ID. Response bodies and tokens were omitted from tool output.
+- The service has yet to be wired to the mobile forms. Native networking and secure token storage are unverified.
+
+Proposed next milestone after student review: Milestone 13, implement authentication state.
