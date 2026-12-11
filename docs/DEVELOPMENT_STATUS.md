@@ -55,7 +55,7 @@ Status: Committed as `6abdd79`.
 
 ## Milestone 04 — Establish application theme tokens
 
-Status: Awaiting student review.
+Status: Committed as `55414ad` together with Milestone 05.
 
 - [x] Define the light palette, spacing scale, heading/body/label typography, and corner radii in `src/shared/theme/lightTheme.ts`.
 - [x] Apply the palette, spacing, and typography to the starter screen.
@@ -68,7 +68,7 @@ Status: Awaiting student review.
 
 ## Milestone 05 — Add reusable button and form controls
 
-Status: Awaiting student review. The Milestone 04 theme was still uncommitted when this work began.
+Status: Committed as `55414ad` together with Milestone 04.
 
 - [x] Add a themed button with pressed and disabled states and a minimum 48-unit touch target.
 - [x] Add a labelled text input with focus, disabled and validation states. Error text appears below the field and is available through its accessibility hint.
@@ -80,4 +80,20 @@ Status: Awaiting student review. The Milestone 04 theme was still uncommitted wh
 - `npm run lint` and `npm run typecheck` passed.
 - These controls are available for the upcoming forms. On-device focus, pressed feedback and screen-reader announcements remain unverified.
 
-Proposed next milestone after student review: Milestone 06, add shared screen and feedback components.
+## Milestone 06 — Add shared screen and feedback components
+
+Status: Awaiting student review.
+
+- [x] Add a safe-area screen wrapper and use it at launch.
+- [x] Add themed loading, error/retry, and empty states that accept screen-specific messages. The starter screen uses the empty-state component.
+- [x] Verify loading text, retry activation, optional empty-state actions, and the existing app launch content in Jest.
+
+### Verification
+
+- `npm test` passed all seven tests in three suites. The app test uses the safe-area package's Jest mock for native insets.
+- `npm run lint`, `npm run typecheck`, and `npx expo install --check` passed. Expo Doctor passed all 20 checks.
+- `npx expo export --platform android --platform ios --output-dir dist/milestone-06` produced both Hermes bundles.
+- npm installation reported 22 moderate audit findings across the dependency tree and an optional watcher install-script warning.
+- Native inset layout and screen-reader announcements remain unverified on a device.
+
+Proposed next milestone after student review: Milestone 07, configure the Redux store and typed hooks.

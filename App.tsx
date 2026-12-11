@@ -1,37 +1,23 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { lightTheme } from './src/shared/theme/lightTheme';
+import { EmptyState } from './src/shared/components/FeedbackStates';
+import { Screen } from './src/shared/components/Screen';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>
-        TerraTrail
-      </Text>
-      <Text style={styles.subtitle}>Project setup screen</Text>
-      <StatusBar style="dark" />
-    </View>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <Screen style={styles.container}>
+        <EmptyState title="TerraTrail" message="Project setup screen" />
+        <StatusBar style="dark" />
+      </Screen>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: lightTheme.colors.background,
-    padding: lightTheme.spacing.xl,
-  },
-  title: {
-    ...lightTheme.typography.heading,
-    color: lightTheme.colors.primary,
-    marginBottom: lightTheme.spacing.sm,
-    textAlign: 'center',
-  },
-  subtitle: {
-    ...lightTheme.typography.body,
-    color: lightTheme.colors.muted,
-    textAlign: 'center',
   },
 });
