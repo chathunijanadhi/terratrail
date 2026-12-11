@@ -39,7 +39,7 @@ Status: Committed as `dc8c602`.
 
 ## Milestone 03 — Configure Jest
 
-Status: Awaiting student review.
+Status: Committed as `6abdd79`.
 
 - [x] Add Jest 30, the SDK 58 `jest-expo` preset with its built-in native mocks, and React Native Testing Library.
 - [x] Add a single-run `npm test` command and TypeScript definitions for tests.
@@ -53,4 +53,31 @@ Status: Awaiting student review.
 - The first npm install ended with a connection reset. The retry succeeded and npm reported transitive dependency deprecations and an unapproved optional watcher install script. All project checks above ran successfully.
 - Physical device launch remains pending from Milestone 01.
 
-Proposed next milestone after student review: Milestone 04, establish application theme tokens.
+## Milestone 04 — Establish application theme tokens
+
+Status: Awaiting student review.
+
+- [x] Define the light palette, spacing scale, heading/body/label typography, and corner radii in `src/shared/theme/lightTheme.ts`.
+- [x] Apply the palette, spacing, and typography to the starter screen.
+
+### Verification
+
+- `npm run lint`, `npm run typecheck`, and `npm test` passed. Jest ran one suite with one passing test.
+- Calculated contrast for primary, accent, text, muted, and error colors against the light background and surface. All ten pairs exceeded 4.5:1, with a range of 5.58:1 to 14.91:1.
+- On-device theme appearance and text scaling remain unverified.
+
+## Milestone 05 — Add reusable button and form controls
+
+Status: Awaiting student review. The Milestone 04 theme was still uncommitted when this work began.
+
+- [x] Add a themed button with pressed and disabled states and a minimum 48-unit touch target.
+- [x] Add a labelled text input with focus, disabled and validation states. Error text appears below the field and is available through its accessibility hint.
+- [x] Verify button activation, disabled controls, text entry and validation feedback with component tests.
+
+### Verification
+
+- `npm test` passed two suites and all four tests.
+- `npm run lint` and `npm run typecheck` passed.
+- These controls are available for the upcoming forms. On-device focus, pressed feedback and screen-reader announcements remain unverified.
+
+Proposed next milestone after student review: Milestone 06, add shared screen and feedback components.
