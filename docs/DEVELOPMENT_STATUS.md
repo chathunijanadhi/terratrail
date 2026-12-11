@@ -98,7 +98,7 @@ Status: Committed as `ba3bb1e`.
 
 ## Milestones 07 and 08 — Configure Redux and typed navigation
 
-Status: Awaiting student review as one commit.
+Status: Committed together as `467d10e`.
 
 - [x] Create the Redux Toolkit store, mount the React Redux provider, and infer typed selector and dispatch hooks.
 - [x] Set up typed Login and Register routes, Home/Favourites/Profile tabs with Feather icons, and a country details route that receives only a country code.
@@ -112,4 +112,18 @@ Status: Awaiting student review as one commit.
 - npm installation reported 22 moderate audit findings across the dependency tree and an optional watcher install-script warning.
 - Native back gestures, icon rendering, and layout remain unverified on a device.
 
-Proposed next milestone after student review: Milestone 09, implement authentication validation.
+## Milestone 09 — Implement authentication validation
+
+Status: Awaiting student review.
+
+- [x] Add typed Zod schemas for Login and Register. Login requires a username and password. Registration also checks names, username format, email syntax, minimum password length, and exact confirmation.
+- [x] Trim surrounding whitespace from names, usernames, and email while preserving entered passwords and confirmation exactly.
+- [x] Verify field-level errors, documented DummyJSON demo credentials, and normalized registration values with 13 focused Jest cases.
+
+### Verification
+
+- `npm test` passed all 23 tests in four suites.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- The schemas are ready for the upcoming forms. UI validation and API authentication are outside this milestone.
+
+Proposed next milestone after student review: Milestone 10, build the Login screen.
