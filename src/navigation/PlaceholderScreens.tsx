@@ -38,16 +38,6 @@ function Placeholder({ title, message, children, includeBottomInset = false }: P
   );
 }
 
-export function RegisterPlaceholder() {
-  return (
-    <Placeholder
-      title="Register"
-      message="The registration form is coming in a later milestone."
-      includeBottomInset
-    />
-  );
-}
-
 export function HomePlaceholder({ navigation }: BrowseScreenProps<'Home'>) {
   return (
     <Placeholder title="Home" message="The country list is coming in a later milestone.">

@@ -6,13 +6,13 @@ import type { ComponentProps } from 'react';
 
 import { useAppSelector } from '../app/hooks';
 import { LoginScreen } from '../features/auth/LoginScreen';
+import { RegisterScreen } from '../features/auth/RegisterScreen';
 import { lightTheme } from '../shared/theme/lightTheme';
 import {
   CountryDetailsPlaceholder,
   FavouritesPlaceholder,
   HomePlaceholder,
   ProfilePlaceholder,
-  RegisterPlaceholder,
 } from './PlaceholderScreens';
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from './types';
 
@@ -43,7 +43,7 @@ function AuthNavigator() {
   return (
     <AuthStack.Navigator initialRouteName="Login">
       <AuthStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-      <AuthStack.Screen name="Register" component={RegisterPlaceholder} />
+      <AuthStack.Screen name="Register" component={RegisterScreen} />
     </AuthStack.Navigator>
   );
 }

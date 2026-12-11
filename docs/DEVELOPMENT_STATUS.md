@@ -128,7 +128,7 @@ Status: Committed as `dcea2e3`.
 
 ## Milestone 10 — Build the Login screen
 
-Status: Awaiting student review.
+Status: Committed as `ae579a6`.
 
 - [x] Replace the Login placeholder with a responsive, scrollable form using the shared controls, React Hook Form, and the existing Zod schema.
 - [x] Add inline validation, keyboard submission, password visibility, and a submit button that is disabled while the form is submitting.
@@ -142,4 +142,19 @@ Status: Awaiting student review.
 - npm reported an optional watcher install-script warning.
 - Native keyboard behavior, autofill, and layout at larger text sizes remain unverified on a device.
 
-Proposed next milestone after student review: Milestone 11, build the Register screen.
+## Milestone 11 — Build the Register screen
+
+Status: Awaiting student review.
+
+- [x] Replace the Register placeholder with a six-field form using the existing registration schema. Show username and password requirements and field-level errors.
+- [x] Clarify that DummyJSON simulates registration and direct users to the demo credentials on Login. Valid submissions display the registration service status.
+- [x] Reuse the keyboard-aware layout across both auth screens and add an explicit return to Login.
+
+### Verification
+
+- `npm test` passed all 26 tests in four suites, including registration navigation, validation errors, and service-status feedback for valid input.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- `npx expo export --platform android --platform ios --output-dir dist/milestone-11` produced both Hermes bundles.
+- Native keyboard behavior, autofill, and layout at larger text sizes remain unverified on a device.
+
+Proposed next milestone after student review: Milestone 12, integrate the DummyJSON authentication service.

@@ -33,7 +33,9 @@ npm start
 
 Scan the QR code with Expo Go on Android or the Camera app on iOS. On Windows, you can also press `a` with an Android emulator running.
 
-Tap **Sign in** with blank fields to check field errors. Enter the demo credentials shown on the screen, toggle password visibility, and submit to see the service-status message. Choose **Create an account** to open the registration placeholder.
+Tap **Sign in** with blank fields to check field errors. Enter the demo credentials shown on the screen, toggle password visibility, and submit to see the service-status message.
+
+Choose **Create an account** to open Register. Try an invalid email and mismatched passwords, then correct the fields and submit to see the registration service-status message. Use **Back to sign in** to return to Login. DummyJSON registration is simulated, and the app will use the public demo credentials for sign-in.
 
 Select **Preview main tabs**, then open the sample country details from Home and Favourites. Use **Profile → Exit navigation preview** to return to Login. The preview uses temporary state and clears when the app reloads.
 

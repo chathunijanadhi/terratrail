@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 
 import App from '../App';
 import { closePreview, store } from '../src/app/store';
@@ -11,13 +11,43 @@ beforeEach(() => {
   store.dispatch(closePreview());
 });
 
-test('starts at Login and opens the registration placeholder', async () => {
+test('opens the registration form from Login and returns to Login', async () => {
   const user = userEvent.setup();
   await render(<App />);
 
   expect(screen.getByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
   await user.press(screen.getByRole('link', { name: 'Create an account' }));
-  expect(await screen.findByText('The registration form is coming in a later milestone.')).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Create an account' })).toBeOnTheScreen();
+  expect(screen.getByText(/DummyJSON simulates registration/)).toBeOnTheScreen();
+  await user.press(screen.getByRole('link', { name: 'Back to sign in' }));
+  expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+});
+
+test('shows registration errors by field and reports the pending service for valid input', async () => {
+  const user = userEvent.setup();
+  await render(<App />);
+  await user.press(screen.getByRole('link', { name: 'Create an account' }));
+
+  await fireEvent.changeText(await screen.findByLabelText('First name'), 'Samira');
+  await fireEvent.changeText(screen.getByLabelText('Last name'), 'Perera');
+  await fireEvent.changeText(screen.getByLabelText('Username'), 'samira_24');
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'samira@');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'Coast2024');
+  await fireEvent.changeText(screen.getByLabelText('Confirm password'), 'Coast2025');
+  await user.press(screen.getByRole('button', { name: 'Register' }));
+
+  expect(await screen.findByText('Enter a valid email address.')).toBeOnTheScreen();
+  expect(screen.getByText('Passwords must match.')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Confirm password')).toHaveProp('secureTextEntry', true);
+
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'samira@example.com');
+  await fireEvent.changeText(screen.getByLabelText('Confirm password'), 'Coast2024');
+  await user.press(screen.getByRole('button', { name: 'Register' }));
+
+  expect(await screen.findByRole('alert', {
+    name: 'Registration will be available once the service is connected.',
+  })).toBeOnTheScreen();
+  expect(screen.queryByText('Passwords must match.')).toBeNull();
 });
 
 test('shows field errors and explains the sign-in service status for valid input', async () => {
