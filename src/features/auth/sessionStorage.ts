@@ -28,7 +28,7 @@ export class SessionStorageError extends Error {
 }
 
 // Run native operations in call order so a clear cannot be overtaken by an earlier save.
-let pendingStorage: Promise<unknown> = Promise.resolve();
+let pendingStorage: Promise<void> = Promise.resolve();
 
 function runStorage<T>(code: StorageFailure, operation: () => Promise<T>): Promise<T> {
   const result = pendingStorage.then(async () => {
@@ -38,7 +38,7 @@ function runStorage<T>(code: StorageFailure, operation: () => Promise<T>): Promi
       throw new SessionStorageError(code);
     }
   });
-  pendingStorage = result.catch(() => undefined);
+  pendingStorage = result.then(() => undefined, () => undefined);
   return result;
 }
 

@@ -7,6 +7,7 @@ const timeoutMs = 10_000;
 
 const messages = {
   'invalid-credentials': 'The username or password is incorrect.',
+  'invalid-session': 'The saved session is no longer valid.',
   'registration-rejected': 'DummyJSON rejected the registration details.',
   'rate-limited': 'Too many attempts. Wait a moment and try again.',
   service: 'The authentication service is unavailable. Try again later.',
@@ -39,7 +40,7 @@ const registrationResponseSchema = z.object({ id: userId });
 
 export type AuthProfile = z.infer<typeof profileSchema>;
 type RegistrationRequest = Omit<RegisterValues, 'confirmPassword'>;
-type AuthEndpoint = '/auth/login' | '/users/add';
+type AuthEndpoint = '/auth/login' | '/users/add' | '/auth/me' | '/auth/refresh';
 
 function responseError(endpoint: AuthEndpoint, status: number) {
   if (status === 429) {
@@ -51,12 +52,18 @@ function responseError(endpoint: AuthEndpoint, status: number) {
   if (endpoint === '/users/add' && [400, 409, 422].includes(status)) {
     return new AuthServiceError('registration-rejected');
   }
+  if (
+    (endpoint === '/auth/me' && [401, 403].includes(status)) ||
+    (endpoint === '/auth/refresh' && [400, 401, 403].includes(status))
+  ) {
+    return new AuthServiceError('invalid-session');
+  }
   return new AuthServiceError('service');
 }
 
-async function post<T>(
+async function request<T>(
   endpoint: AuthEndpoint,
-  body: LoginValues | RegistrationRequest,
+  init: RequestInit,
   schema: z.ZodType<T>,
 ): Promise<T> {
   const controller = new AbortController();
@@ -64,11 +71,9 @@ async function post<T>(
 
   try {
     const response = await fetch(baseUrl + endpoint, {
-      method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      ...init,
       credentials: 'omit',
       redirect: 'error',
-      body: JSON.stringify(body),
       signal: controller.signal,
     });
     if (!response.ok) {
@@ -99,6 +104,29 @@ async function post<T>(
   } finally {
     clearTimeout(timeout);
   }
+}
+
+function post<T>(
+  endpoint: AuthEndpoint,
+  body: LoginValues | RegistrationRequest | { refreshToken: string },
+  schema: z.ZodType<T>,
+) {
+  return request(endpoint, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }, schema);
+}
+
+export function getCurrentProfile(accessToken: string) {
+  return request('/auth/me', {
+    method: 'GET',
+    headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
+  }, profileSchema);
+}
+
+export function refreshSessionTokens(refreshToken: string) {
+  return post('/auth/refresh', { refreshToken }, sessionTokensSchema);
 }
 
 export async function login({ username, password }: LoginValues) {

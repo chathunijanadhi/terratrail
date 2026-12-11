@@ -13,7 +13,7 @@ import { Input } from '../../shared/components/Input';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { AuthFormLayout } from './AuthFormLayout';
 import { AuthServiceError, login } from './authService';
-import { selectAuthStatus, signInFailed, signInStarted, signInSucceeded } from './authSlice';
+import { selectAuthStatus, selectSessionExpired, signInFailed, signInStarted, signInSucceeded } from './authSlice';
 import { loginSchema, type LoginValues } from './schemas';
 import { saveSessionTokens, SessionStorageError } from './sessionStorage';
 
@@ -21,6 +21,7 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
   const appStore = useAppStore();
   const { dispatch } = appStore;
   const authStatus = useAppSelector(selectAuthStatus);
+  const sessionExpired = useAppSelector(selectSessionExpired);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const {
     control,
@@ -85,7 +86,7 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
       </View>
 
       {route.params?.registrationComplete ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.registrationNotice}>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>
           Simulated registration complete. Sign in with the DummyJSON demo account below.
         </Text>
       ) : null}
@@ -154,6 +155,11 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
             {errors.root.service.message}
           </Text>
         ) : null}
+        {sessionExpired ? (
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>
+            Your saved session is no longer valid. Sign in again.
+          </Text>
+        ) : null}
         <Button
           label={busy ? 'Signing in…' : 'Sign in'}
           disabled={busy}
@@ -214,7 +220,7 @@ const styles = StyleSheet.create({
   form: {
     gap: lightTheme.spacing.md,
   },
-  registrationNotice: {
+  notice: {
     ...lightTheme.typography.body,
     color: lightTheme.colors.primary,
     backgroundColor: lightTheme.colors.surface,

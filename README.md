@@ -18,7 +18,7 @@ TerraTrail is a planned cross-platform country discovery and personal travel jou
 
 ## Development status
 
-The app opens to Login. The published DummyJSON demo account can sign in and open Home. TerraTrail stores the session token pair using Expo SecureStore. Restoring a session after relaunch is a later milestone.
+The published DummyJSON demo account can sign in and open Home. TerraTrail stores the session token pair using Expo SecureStore and checks the saved session at launch. Profile shows the signed-in account and offers sign-out.
 
 Development will proceed in small, reviewable milestones. The student reviews, tests, commits and pushes each change manually.
 
@@ -39,7 +39,11 @@ Choose **Create an account** to open Register. Try an invalid email and mismatch
 
 Select **Preview main tabs**, then open the sample country details from Home and Favourites. Use **Profile → Exit navigation preview** to return to Login. The preview uses temporary state and clears when the app reloads.
 
-Sign in with the demo credentials shown on the Login screen and confirm that Home opens. Reload the app to return to Login until session restoration is implemented.
+Sign in with the demo credentials shown on Login. Confirm that Home greets you by name, then fully close and reopen the app to check session restoration. Open **Profile → Sign out**, confirm that Login opens, and reopen the app again to check that the session stays cleared.
+
+## Country data
+
+TerraTrail uses [countries.dev](https://countries.dev/docs) for its country models. Its free, no-key endpoints supply the country facts required for discovery, ISO alpha-2 identifiers, and HTTPS flag URLs. TerraTrail's mapper prefers the provider's PNG flag link and uses its SVG link when a PNG is unavailable. Those links can point to sources such as FlagCDN or Wikimedia Commons. The country browsing screens will consume the API in later milestones.
 
 ## Code checks
 

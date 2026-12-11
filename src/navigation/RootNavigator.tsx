@@ -8,12 +8,12 @@ import { useAppSelector } from '../app/hooks';
 import { LoginScreen } from '../features/auth/LoginScreen';
 import { RegisterScreen } from '../features/auth/RegisterScreen';
 import { selectAuthStatus } from '../features/auth/authSlice';
+import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { lightTheme } from '../shared/theme/lightTheme';
 import {
   CountryDetailsPlaceholder,
   FavouritesPlaceholder,
   HomePlaceholder,
-  ProfilePlaceholder,
 } from './PlaceholderScreens';
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from './types';
 
@@ -64,7 +64,7 @@ function MainTabs() {
     >
       <Tabs.Screen name="Home" component={HomePlaceholder} />
       <Tabs.Screen name="Favourites" component={FavouritesPlaceholder} />
-      <Tabs.Screen name="Profile" component={ProfilePlaceholder} />
+      <Tabs.Screen name="Profile" component={ProfileScreen} />
     </Tabs.Navigator>
   );
 }

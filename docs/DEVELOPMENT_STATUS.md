@@ -219,7 +219,7 @@ Status: Committed as `3db8a42`.
 
 ## Milestone 16 — Connect simulated registration
 
-Status: Awaiting student review.
+Status: Committed as `08ac117`.
 
 - [x] Submit validated registration fields through DummyJSON. Prevent duplicate requests while the form is submitting.
 - [x] Clear the registration form after a successful response and return to Login with a simulation confirmation and demo sign-in guidance.
@@ -232,4 +232,21 @@ Status: Awaiting student review.
 - `npx expo export --platform android --platform ios --output-dir dist/milestone-16` produced both Hermes bundles.
 - The registration endpoint passed a live smoke test in Milestone 12. This milestone verified the app flow with a mocked network boundary. On-device submission remains unverified.
 
-Proposed next milestone after student review: Milestone 17, restore sessions on app launch.
+## Milestones 17–19 — Restore sessions, add logout, and model country data
+
+Status: Awaiting student review as one commit.
+
+- [x] Milestone 17. Check SecureStore before rendering navigation. Validate the access token against DummyJSON, renew it once if rejected, and clear invalid saved sessions. Preserve stored tokens after a transient validation failure and offer Retry.
+- [x] Milestone 18. Show the signed-in name on Home and the account details on Profile. Sign-out clears the stored tokens and in-memory state before returning to Login. A failed deletion remains retryable on Profile.
+- [x] Milestone 19. Define country summary and detail models and map countries.dev responses to validated identifiers, HTTPS flag URLs, and optional facts.
+
+### Verification
+
+- `npm test` passed all 59 tests in eight suites. Added cases cover restore, token renewal, rejected and malformed sessions, retry, logout, and country mapping.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- `npx expo export --platform android --platform ios --output-dir dist/milestones-17-19` produced both Hermes bundles.
+- Live DummyJSON checks confirmed `/auth/me` and `/auth/refresh` using the public demo account, with the same validated user ID before and after renewal. Tokens were omitted from output.
+- Live countries.dev checks returned HTTP 200 for the projected `/countries` list and `/alpha/LK`. The list contained 250 unique alpha-2 codes in one response. The Sri Lanka record included a flag emoji, HTTPS PNG/SVG links, and the expected country details.
+- Native restart persistence and sign-out remain unverified on a device. Country list and detail fetching in the app starts in Milestone 20.
+
+Proposed next milestone after student review: Milestone 20, configure the country RTK Query API.

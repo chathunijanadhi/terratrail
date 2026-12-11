@@ -12,6 +12,8 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only',
   setItemAsync: jest.fn(),
+  getItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
 }));
 
 const profile = {
@@ -42,11 +44,112 @@ async function fillRegistration(email: string, confirmation: string) {
 beforeEach(() => {
   store.dispatch(closePreview());
   store.dispatch(sessionCleared());
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
 });
 
 afterEach(() => {
   jest.restoreAllMocks();
   jest.mocked(SecureStore.setItemAsync).mockReset();
+  jest.mocked(SecureStore.getItemAsync).mockReset();
+  jest.mocked(SecureStore.deleteItemAsync).mockReset();
+});
+
+test('validates the saved session before opening Home and clears it on sign-out', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValue(JSON.stringify(tokens));
+  const remove = jest.mocked(SecureStore.deleteItemAsync)
+    .mockRejectedValueOnce(new Error('native write failure'))
+    .mockResolvedValueOnce(undefined);
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockReturnValueOnce(promise);
+  const user = userEvent.setup();
+
+  await render(<App />);
+  expect(screen.getByText('Checking saved session…')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  expect(fetchMock).toHaveBeenCalledWith('https://dummyjson.com/auth/me', expect.objectContaining({
+    method: 'GET',
+    headers: expect.objectContaining({ Authorization: `Bearer ${tokens.accessToken}` }),
+  }));
+
+  await act(async () => { resolve(new Response(JSON.stringify(profile))); });
+  expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
+  await user.press(screen.getByLabelText('Profile'));
+  expect(await screen.findByRole('header', { name: 'Demo Traveller' })).toBeOnTheScreen();
+  expect(screen.getByText(profile.email)).toBeOnTheScreen();
+
+  await user.press(screen.getByRole('button', { name: 'Sign out' }));
+  expect(await screen.findByText('Could not remove the saved session. Try signing out again.')).toBeOnTheScreen();
+  expect(store.getState().auth).toEqual({ status: 'signed-in', profile });
+
+  await user.press(screen.getByRole('button', { name: 'Sign out' }));
+  expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+  expect(remove).toHaveBeenCalledTimes(2);
+  expect(remove).toHaveBeenLastCalledWith('terratrail.auth.tokens.v1', expect.any(Object));
+  expect(store.getState().auth).toEqual({ status: 'signed-out' });
+});
+
+test('refreshes rejected access tokens once and validates the renewed session', async () => {
+  const renewed = { accessToken: 'renewed-access', refreshToken: 'renewed-refresh' };
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValue(JSON.stringify(tokens));
+  jest.mocked(SecureStore.setItemAsync).mockResolvedValue(undefined);
+  const fetchMock = jest.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    .mockResolvedValueOnce(new Response(JSON.stringify(renewed)))
+    .mockResolvedValueOnce(new Response(JSON.stringify(profile)));
+
+  await render(<App />);
+  expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+  expect(fetchMock).toHaveBeenNthCalledWith(2, 'https://dummyjson.com/auth/refresh', expect.objectContaining({
+    body: JSON.stringify({ refreshToken: tokens.refreshToken }),
+  }));
+  expect(fetchMock).toHaveBeenNthCalledWith(3, 'https://dummyjson.com/auth/me', expect.objectContaining({
+    headers: expect.objectContaining({ Authorization: `Bearer ${renewed.accessToken}` }),
+  }));
+  expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+    'terratrail.auth.tokens.v1', JSON.stringify(renewed), expect.any(Object),
+  );
+});
+
+test('clears rejected refresh tokens and explains why Login is required', async () => {
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValue(JSON.stringify(tokens));
+  jest.mocked(SecureStore.deleteItemAsync).mockResolvedValue(undefined);
+  const fetchMock = jest.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    .mockResolvedValueOnce(new Response(null, { status: 403 }));
+
+  await render(<App />);
+  expect(await screen.findByText('Your saved session is no longer valid. Sign in again.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
+});
+
+test('discards a malformed stored session without sending it to DummyJSON', async () => {
+  const fetchMock = jest.spyOn(globalThis, 'fetch');
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify({ accessToken: 'incomplete' }));
+  jest.mocked(SecureStore.deleteItemAsync).mockResolvedValueOnce(undefined);
+
+  await render(<App />);
+  expect(await screen.findByText('Your saved session is no longer valid. Sign in again.')).toBeOnTheScreen();
+  expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test('keeps saved tokens after a transient startup failure and restores them on retry', async () => {
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValue(JSON.stringify(tokens));
+  const fetchMock = jest.spyOn(globalThis, 'fetch')
+    .mockRejectedValueOnce(new TypeError('Offline'))
+    .mockResolvedValueOnce(new Response(JSON.stringify(profile)));
+  const user = userEvent.setup();
+
+  await render(<App />);
+  expect(await screen.findByText('Could not restore session')).toBeOnTheScreen();
+  expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+  expect(screen.queryByLabelText('Home')).toBeNull();
+  await user.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
 test('opens the registration form from Login and returns to Login', async () => {

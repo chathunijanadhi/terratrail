@@ -4,9 +4,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { useAppDispatch, useAppSelector } from '../app/hooks';
-import { closePreview } from '../app/store';
-import { selectAuthStatus } from '../features/auth/authSlice';
+import { useAppSelector } from '../app/hooks';
+import { selectAuthProfile } from '../features/auth/authSlice';
 import { Button } from '../shared/components/Button';
 import { EmptyState } from '../shared/components/FeedbackStates';
 import { Screen } from '../shared/components/Screen';
@@ -40,8 +39,13 @@ function Placeholder({ title, message, children, includeBottomInset = false }: P
 }
 
 export function HomePlaceholder({ navigation }: BrowseScreenProps<'Home'>) {
+  const profile = useAppSelector(selectAuthProfile);
+
   return (
-    <Placeholder title="Home" message="The country list is coming in a later milestone.">
+    <Placeholder
+      title={profile ? `Welcome, ${profile.firstName}` : 'Home'}
+      message="The country list is coming in a later milestone."
+    >
       <Button
         label="Preview country details"
         onPress={() => navigation.navigate('CountryDetails', { countryCode: previewCountryCode })}
@@ -57,19 +61,6 @@ export function FavouritesPlaceholder({ navigation }: BrowseScreenProps<'Favouri
         label="Preview saved country details"
         onPress={() => navigation.navigate('CountryDetails', { countryCode: previewCountryCode })}
       />
-    </Placeholder>
-  );
-}
-
-export function ProfilePlaceholder() {
-  const dispatch = useAppDispatch();
-  const signedIn = useAppSelector(selectAuthStatus) === 'signed-in';
-
-  return (
-    <Placeholder title="Profile" message="Account details are coming in a later milestone.">
-      {!signedIn ? (
-        <Button label="Exit navigation preview" onPress={() => dispatch(closePreview())} />
-      ) : null}
     </Placeholder>
   );
 }
