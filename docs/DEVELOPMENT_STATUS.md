@@ -188,7 +188,7 @@ Status: Committed as `0c0718a`.
 
 ## Milestone 14 — Add secure session storage
 
-Status: Awaiting student review.
+Status: Committed as `276896c`.
 
 - [x] Save, read, and clear both tokens as a single versioned Expo SecureStore entry. The iOS entry is device-only and accessible while unlocked.
 - [x] Validate the pair using the same schema as the Login response. Report missing entries, invalid saved data, and native failures distinctly.
@@ -202,4 +202,19 @@ Status: Awaiting student review.
 - npm reported 22 moderate audit findings, the same count as Milestone 08, and an optional watcher install-script warning.
 - The app will call this service when Login is connected. Native storage and restart persistence remain unverified.
 
-Proposed next milestone after student review: Milestone 15, connect Login and secure session flow.
+## Milestone 15 — Connect Login and secure session flow
+
+Status: Awaiting student review.
+
+- [x] Submit validated Login values to DummyJSON and keep the form busy through the response and token write.
+- [x] Clear the form and publish the sanitized profile only after SecureStore saves the token pair. The authenticated navigation stack starts at Home.
+- [x] Keep the user on Login with readable feedback when credentials are rejected or the token write fails.
+
+### Verification
+
+- `npm test` passed all 49 tests in seven suites. App tests cover rejected credentials, pending storage, successful Home routing, and storage failure with mocked network and native storage boundaries.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- `npx expo export --platform android --platform ios --output-dir dist/milestone-15` produced both Hermes bundles.
+- On-device sign-in and native storage remain unverified. Registration submission, startup session restoration, and logout are covered by upcoming milestones.
+
+Proposed next milestone after student review: Milestone 16, connect simulated registration.

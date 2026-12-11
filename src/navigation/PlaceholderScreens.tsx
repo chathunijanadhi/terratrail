@@ -4,8 +4,9 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { useAppDispatch } from '../app/hooks';
+import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { closePreview } from '../app/store';
+import { selectAuthStatus } from '../features/auth/authSlice';
 import { Button } from '../shared/components/Button';
 import { EmptyState } from '../shared/components/FeedbackStates';
 import { Screen } from '../shared/components/Screen';
@@ -62,10 +63,13 @@ export function FavouritesPlaceholder({ navigation }: BrowseScreenProps<'Favouri
 
 export function ProfilePlaceholder() {
   const dispatch = useAppDispatch();
+  const signedIn = useAppSelector(selectAuthStatus) === 'signed-in';
 
   return (
     <Placeholder title="Profile" message="Account details are coming in a later milestone.">
-      <Button label="Exit navigation preview" onPress={() => dispatch(closePreview())} />
+      {!signedIn ? (
+        <Button label="Exit navigation preview" onPress={() => dispatch(closePreview())} />
+      ) : null}
     </Placeholder>
   );
 }

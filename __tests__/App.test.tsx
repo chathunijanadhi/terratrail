@@ -1,14 +1,36 @@
-import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import * as SecureStore from 'expo-secure-store';
 
 import App from '../App';
 import { closePreview, store } from '../src/app/store';
+import { sessionCleared } from '../src/features/auth/authSlice';
 
 jest.mock('react-native-safe-area-context', () =>
   jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
+jest.mock('expo-secure-store', () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only',
+  setItemAsync: jest.fn(),
+}));
+
+const profile = {
+  id: 1,
+  username: 'traveller',
+  firstName: 'Demo',
+  lastName: 'Traveller',
+  email: 'traveller@example.com',
+};
+const tokens = { accessToken: 'mock-access-token', refreshToken: 'mock-refresh-token' };
+
 beforeEach(() => {
   store.dispatch(closePreview());
+  store.dispatch(sessionCleared());
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.mocked(SecureStore.setItemAsync).mockReset();
 });
 
 test('opens the registration form from Login and returns to Login', async () => {
@@ -50,7 +72,8 @@ test('shows registration errors by field and reports the pending service for val
   expect(screen.queryByText('Passwords must match.')).toBeNull();
 });
 
-test('shows field errors and explains the sign-in service status for valid input', async () => {
+test('shows field errors and keeps Login open when DummyJSON rejects credentials', async () => {
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 400 }));
   const user = userEvent.setup();
   await render(<App />);
 
@@ -58,14 +81,67 @@ test('shows field errors and explains the sign-in service status for valid input
   await user.press(signIn);
   expect(await screen.findByText('Enter your username.')).toBeOnTheScreen();
   expect(screen.getByText('Enter your password.')).toBeOnTheScreen();
+  expect(fetchMock).not.toHaveBeenCalled();
 
   await user.type(screen.getByLabelText('Username'), 'emilys');
-  await user.type(screen.getByLabelText('Password'), 'emilyspass');
+  await user.type(screen.getByLabelText('Password'), 'incorrect');
   await user.press(screen.getByRole('button', { name: 'Sign in' }));
   expect(await screen.findByRole('alert', {
-    name: 'Sign-in will be available once the service is connected.',
+    name: 'The username or password is incorrect.',
   })).toBeOnTheScreen();
   expect(screen.queryByText('Enter your password.')).toBeNull();
+  expect(screen.queryByLabelText('Home')).toBeNull();
+  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+});
+
+test('opens Home only after both tokens are securely saved', async () => {
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+    new Response(JSON.stringify({ ...profile, ...tokens })),
+  );
+  const { promise: saving, resolve: finishSaving } = Promise.withResolvers<void>();
+  jest.mocked(SecureStore.setItemAsync).mockReturnValueOnce(saving);
+  const user = userEvent.setup();
+  await render(<App />);
+
+  await fireEvent.changeText(screen.getByLabelText('Username'), ' traveller ');
+  await fireEvent.changeText(screen.getByLabelText('Password'), ' test password ');
+  await user.press(screen.getByRole('button', { name: 'Sign in' }));
+
+  await waitFor(() => expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+    'terratrail.auth.tokens.v1',
+    JSON.stringify(tokens),
+    expect.any(Object),
+  ));
+  expect(screen.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
+  expect(screen.queryByLabelText('Home')).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock).toHaveBeenCalledWith('https://dummyjson.com/auth/login', expect.objectContaining({
+    body: JSON.stringify({ username: 'traveller', password: ' test password ' }),
+  }));
+
+  await act(async () => { finishSaving(); });
+  expect(await screen.findByText('The country list is coming in a later milestone.')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Password')).toBeNull();
+  expect(store.getState().auth).toEqual({ status: 'signed-in', profile });
+});
+
+test('reports a storage failure and keeps the user on Login', async () => {
+  jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+    new Response(JSON.stringify({ ...profile, ...tokens })),
+  );
+  jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('native diagnostic'));
+  const user = userEvent.setup();
+  await render(<App />);
+
+  await fireEvent.changeText(screen.getByLabelText('Username'), 'traveller');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'test password');
+  await user.press(screen.getByRole('button', { name: 'Sign in' }));
+
+  expect(await screen.findByRole('alert', {
+    name: 'Could not save the session securely.',
+  })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  expect(store.getState().auth).toEqual({ status: 'signed-out' });
   expect(screen.queryByLabelText('Home')).toBeNull();
 });
 

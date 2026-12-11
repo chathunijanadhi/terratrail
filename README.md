@@ -18,7 +18,7 @@ TerraTrail is a planned cross-platform country discovery and personal travel jou
 
 ## Development status
 
-The app opens to a Login form with local validation. Sign-in will be available once the service is connected. When running with `npm start`, you can preview the Home, Favourites, Profile, and Country Details routes.
+The app opens to Login. The published DummyJSON demo account can sign in and open Home. TerraTrail stores the session token pair using Expo SecureStore. Restoring a session after relaunch is a later milestone.
 
 Development will proceed in small, reviewable milestones. The student reviews, tests, commits and pushes each change manually.
 
@@ -33,11 +33,13 @@ npm start
 
 Scan the QR code with Expo Go on Android or the Camera app on iOS. On Windows, you can also press `a` with an Android emulator running.
 
-Tap **Sign in** with blank fields to check field errors. Enter the demo credentials shown on the screen, toggle password visibility, and submit to see the service-status message.
+Tap **Sign in** with blank fields to check field errors. Try an incorrect password to see the login error.
 
 Choose **Create an account** to open Register. Try an invalid email and mismatched passwords, then correct the fields and submit to see the registration service-status message. Use **Back to sign in** to return to Login. DummyJSON registration is simulated, and the app will use the public demo credentials for sign-in.
 
 Select **Preview main tabs**, then open the sample country details from Home and Favourites. Use **Profile → Exit navigation preview** to return to Login. The preview uses temporary state and clears when the app reloads.
+
+Sign in with the demo credentials shown on the Login screen and confirm that Home opens. Reload the app to return to Login until session restoration is implemented.
 
 ## Code checks
 

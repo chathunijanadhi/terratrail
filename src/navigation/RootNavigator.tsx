@@ -7,6 +7,7 @@ import type { ComponentProps } from 'react';
 import { useAppSelector } from '../app/hooks';
 import { LoginScreen } from '../features/auth/LoginScreen';
 import { RegisterScreen } from '../features/auth/RegisterScreen';
+import { selectAuthStatus } from '../features/auth/authSlice';
 import { lightTheme } from '../shared/theme/lightTheme';
 import {
   CountryDetailsPlaceholder,
@@ -70,11 +71,12 @@ function MainTabs() {
 
 export function RootNavigator() {
   const previewActive = useAppSelector((state) => state.preview.active);
+  const signedIn = useAppSelector(selectAuthStatus) === 'signed-in';
 
   return (
     <NavigationContainer theme={navigationTheme}>
       <RootStack.Navigator>
-        {__DEV__ && previewActive ? (
+        {signedIn || (__DEV__ && previewActive) ? (
           <>
             <RootStack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
             <RootStack.Screen

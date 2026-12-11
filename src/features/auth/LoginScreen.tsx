@@ -5,21 +5,27 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useAppDispatch } from '../../app/hooks';
+import { useAppSelector, useAppStore } from '../../app/hooks';
 import { openPreview } from '../../app/store';
 import type { AuthStackParamList } from '../../navigation/types';
 import { Button } from '../../shared/components/Button';
 import { Input } from '../../shared/components/Input';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { AuthFormLayout } from './AuthFormLayout';
+import { AuthServiceError, login } from './authService';
+import { selectAuthStatus, signInFailed, signInStarted, signInSucceeded } from './authSlice';
 import { loginSchema, type LoginValues } from './schemas';
+import { saveSessionTokens, SessionStorageError } from './sessionStorage';
 
 export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
-  const dispatch = useAppDispatch();
+  const appStore = useAppStore();
+  const { dispatch } = appStore;
+  const authStatus = useAppSelector(selectAuthStatus);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const {
     control,
     handleSubmit,
+    reset,
     setFocus,
     setError,
     formState: { errors, isSubmitting },
@@ -28,10 +34,43 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
     resolver: zodResolver(loginSchema),
   });
 
-  const submit = handleSubmit(() => {
+  const submit = handleSubmit(async (values) => {
+    if (selectAuthStatus(appStore.getState()) !== 'signed-out') {
+      return;
+    }
+
+    const { payload: requestId } = dispatch(signInStarted());
+    const isCurrentRequest = () => {
+      const { auth } = appStore.getState();
+      return auth.status === 'signing-in' && auth.requestId === requestId;
+    };
+
     Keyboard.dismiss();
-    setError('root.service', { message: 'Sign-in will be available once the service is connected.' });
+    try {
+      const { profile, tokens } = await login(values);
+      if (!isCurrentRequest()) {
+        return;
+      }
+      await saveSessionTokens(tokens);
+      if (!isCurrentRequest()) {
+        return;
+      }
+
+      reset();
+      setPasswordVisible(false);
+      dispatch(signInSucceeded(requestId, profile));
+    } catch (error) {
+      if (!isCurrentRequest()) {
+        return;
+      }
+      dispatch(signInFailed(requestId));
+      const message = error instanceof AuthServiceError || error instanceof SessionStorageError
+        ? error.message
+        : 'Sign-in failed. Please try again.';
+      setError('root.service', { message });
+    }
   });
+  const busy = isSubmitting || authStatus === 'signing-in';
   const toggleLabel = passwordVisible ? 'Hide password' : 'Show password';
 
   return (
@@ -59,7 +98,7 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="username"
-              editable={!isSubmitting}
+              editable={!busy}
               returnKeyType="next"
               submitBehavior="submit"
               onSubmitEditing={() => setFocus('password')}
@@ -82,7 +121,7 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
                 autoCorrect={false}
                 autoComplete="current-password"
                 secureTextEntry={!passwordVisible}
-                editable={!isSubmitting}
+                editable={!busy}
                 returnKeyType="go"
                 onSubmitEditing={() => { void submit(); }}
               />
@@ -109,8 +148,8 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
           </Text>
         ) : null}
         <Button
-          label={isSubmitting ? 'Signing in…' : 'Sign in'}
-          disabled={isSubmitting}
+          label={busy ? 'Signing in…' : 'Sign in'}
+          disabled={busy}
           onPress={() => { void submit(); }}
         />
       </View>
@@ -123,6 +162,7 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
 
       <Pressable
         accessibilityRole="link"
+        disabled={busy}
         onPress={() => navigation.navigate('Register')}
         style={styles.secondaryAction}
       >
@@ -131,6 +171,7 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
       {__DEV__ ? (
         <Pressable
           accessibilityRole="button"
+          disabled={busy}
           onPress={() => dispatch(openPreview())}
           style={styles.secondaryAction}
         >
