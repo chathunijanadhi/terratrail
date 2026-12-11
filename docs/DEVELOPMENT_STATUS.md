@@ -159,7 +159,7 @@ Status: Committed as `7b13a50`.
 
 ## Milestone 12 — Integrate the DummyJSON authentication service
 
-Status: Awaiting student review.
+Status: Committed as `fb09302`.
 
 - [x] Add typed HTTPS requests for Login and simulated Register. Keep password confirmation out of the registration request and discard fields echoed by that endpoint.
 - [x] Validate successful responses. Return the login profile and token pair separately, and return only the simulated registration ID.
@@ -172,4 +172,18 @@ Status: Awaiting student review.
 - Live smoke requests from Node.js passed against `POST /auth/login` using public demo credentials and `POST /users/add` using synthetic data. The login returned a validated profile and both tokens, and registration returned a validated simulated ID. Response bodies and tokens were omitted from tool output.
 - The service has yet to be wired to the mobile forms. Native networking and secure token storage are unverified.
 
-Proposed next milestone after student review: Milestone 13, implement authentication state.
+## Milestone 13 — Implement authentication state
+
+Status: Awaiting student review.
+
+- [x] Add a Redux auth slice with signed-out, signing-in, and signed-in states and typed selectors for status and profile.
+- [x] Whitelist profile fields when constructing the success action so extra fields such as passwords and tokens are excluded before dispatch.
+- [x] Track the active request ID to ignore stale completions and clear the in-memory profile when the session is cleared.
+
+### Verification
+
+- `npm test` passed all 40 tests in six suites, including four auth state tests using the configured store.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- The new state is available in the store. The Login flow and navigation still use their existing behavior pending the secure session milestones.
+
+Proposed next milestone after student review: Milestone 14, add secure session storage.

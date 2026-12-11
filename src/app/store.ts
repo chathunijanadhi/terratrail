@@ -1,6 +1,8 @@
 import { configureStore, createSlice } from '@reduxjs/toolkit';
 
-// Temporary navigation preview state. Real session state will be added with authentication.
+import { authReducer } from '../features/auth/authSlice';
+
+// Temporary development navigation preview, independent of the session.
 const previewSlice = createSlice({
   name: 'preview',
   initialState: { active: false },
@@ -17,7 +19,7 @@ const previewSlice = createSlice({
 export const { openPreview, closePreview } = previewSlice.actions;
 
 export const store = configureStore({
-  reducer: { preview: previewSlice.reducer },
+  reducer: { auth: authReducer, preview: previewSlice.reducer },
 });
 
 export type RootState = ReturnType<typeof store.getState>;
