@@ -33,6 +33,10 @@ npm start
 
 Scan the QR code with Expo Go on Android or the Camera app on iOS. On Windows, you can also press `a` with an Android emulator running. Confirm that the screen displays **TerraTrail** and **Project setup screen**.
 
+## Code checks
+
+Run `npm run lint` to check the source with Expo's ESLint rules and `npm run typecheck` to check it with strict TypeScript settings.
+
 ## Key decisions
 
 Expo and TypeScript are the proposed starting point. The remaining architecture decisions, their rationale in the student's own words, test evidence and application screenshots will be documented as development proceeds.
