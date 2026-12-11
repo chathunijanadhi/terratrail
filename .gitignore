@@ -1,0 +1,30 @@
+# Dependencies and Expo local state
+node_modules/
+.expo/
+.expo-shared/
+.expo-env.d.ts
+expo-env.d.ts
+web-build/
+dist/
+coverage/
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.pem
+
+# Generated native projects (Expo managed)
+/android/
+/ios/
+
+# Logs and operating system files
+*.log
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
