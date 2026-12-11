@@ -18,7 +18,7 @@ TerraTrail is a planned cross-platform country discovery and personal travel jou
 
 ## Development status
 
-The app opens to a Login placeholder. When running with `npm start`, you can preview the Home, Favourites, Profile, and Country Details routes.
+The app opens to a Login form with local validation. Sign-in will be available once the service is connected. When running with `npm start`, you can preview the Home, Favourites, Profile, and Country Details routes.
 
 Development will proceed in small, reviewable milestones. The student reviews, tests, commits and pushes each change manually.
 
@@ -33,7 +33,9 @@ npm start
 
 Scan the QR code with Expo Go on Android or the Camera app on iOS. On Windows, you can also press `a` with an Android emulator running.
 
-Open the registration placeholder and use the back button to return to Login. Select **Preview main tabs**, then open the sample country details from Home and Favourites. Use **Profile → Exit navigation preview** to return to Login. The preview uses temporary state and clears when the app reloads.
+Tap **Sign in** with blank fields to check field errors. Enter the demo credentials shown on the screen, toggle password visibility, and submit to see the service-status message. Choose **Create an account** to open the registration placeholder.
+
+Select **Preview main tabs**, then open the sample country details from Home and Favourites. Use **Profile → Exit navigation preview** to return to Login. The preview uses temporary state and clears when the app reloads.
 
 ## Code checks
 

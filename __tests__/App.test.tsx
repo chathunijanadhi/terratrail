@@ -16,8 +16,41 @@ test('starts at Login and opens the registration placeholder', async () => {
   await render(<App />);
 
   expect(screen.getByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
-  await user.press(screen.getByRole('button', { name: 'Open registration placeholder' }));
+  await user.press(screen.getByRole('link', { name: 'Create an account' }));
   expect(await screen.findByText('The registration form is coming in a later milestone.')).toBeOnTheScreen();
+});
+
+test('shows field errors and explains the sign-in service status for valid input', async () => {
+  const user = userEvent.setup();
+  await render(<App />);
+
+  const signIn = screen.getByRole('button', { name: 'Sign in' });
+  await user.press(signIn);
+  expect(await screen.findByText('Enter your username.')).toBeOnTheScreen();
+  expect(screen.getByText('Enter your password.')).toBeOnTheScreen();
+
+  await user.type(screen.getByLabelText('Username'), 'emilys');
+  await user.type(screen.getByLabelText('Password'), 'emilyspass');
+  await user.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findByRole('alert', {
+    name: 'Sign-in will be available once the service is connected.',
+  })).toBeOnTheScreen();
+  expect(screen.queryByText('Enter your password.')).toBeNull();
+  expect(screen.queryByLabelText('Home')).toBeNull();
+});
+
+test('toggles password visibility without losing the entered text', async () => {
+  const user = userEvent.setup();
+  await render(<App />);
+
+  await user.type(screen.getByLabelText('Password'), 'demo-password');
+  expect(screen.getByLabelText('Password')).toHaveProp('secureTextEntry', true);
+  await user.press(screen.getByRole('button', { name: 'Show password' }));
+  expect(screen.getByLabelText('Password')).toHaveProp('secureTextEntry', false);
+  expect(screen.getByLabelText('Password')).toHaveDisplayValue('demo-password');
+  await user.press(screen.getByRole('button', { name: 'Hide password' }));
+  expect(screen.getByLabelText('Password')).toHaveProp('secureTextEntry', true);
+  expect(screen.getByLabelText('Password')).toHaveDisplayValue('demo-password');
 });
 
 test.each([

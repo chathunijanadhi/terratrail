@@ -114,7 +114,7 @@ Status: Committed together as `467d10e`.
 
 ## Milestone 09 — Implement authentication validation
 
-Status: Awaiting student review.
+Status: Committed as `dcea2e3`.
 
 - [x] Add typed Zod schemas for Login and Register. Login requires a username and password. Registration also checks names, username format, email syntax, minimum password length, and exact confirmation.
 - [x] Trim surrounding whitespace from names, usernames, and email while preserving entered passwords and confirmation exactly.
@@ -126,4 +126,20 @@ Status: Awaiting student review.
 - `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
 - The schemas are ready for the upcoming forms. UI validation and API authentication are outside this milestone.
 
-Proposed next milestone after student review: Milestone 10, build the Login screen.
+## Milestone 10 — Build the Login screen
+
+Status: Awaiting student review.
+
+- [x] Replace the Login placeholder with a responsive, scrollable form using the shared controls, React Hook Form, and the existing Zod schema.
+- [x] Add inline validation, keyboard submission, password visibility, and a submit button that is disabled while the form is submitting.
+- [x] Show the public DummyJSON demo credentials and link to Register. Valid submissions display the service status until authentication is connected. The development-only navigation preview remains available.
+
+### Verification
+
+- `npm test` passed all 25 tests in four suites, including Login validation, service-status feedback, password visibility, and navigation to Register.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed. Expo Doctor passed all 20 checks.
+- `npx expo export --platform android --platform ios --output-dir dist/milestone-10` produced both Hermes bundles.
+- npm reported an optional watcher install-script warning.
+- Native keyboard behavior, autofill, and layout at larger text sizes remain unverified on a device.
+
+Proposed next milestone after student review: Milestone 11, build the Register screen.

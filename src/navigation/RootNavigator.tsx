@@ -5,12 +5,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { ComponentProps } from 'react';
 
 import { useAppSelector } from '../app/hooks';
+import { LoginScreen } from '../features/auth/LoginScreen';
 import { lightTheme } from '../shared/theme/lightTheme';
 import {
   CountryDetailsPlaceholder,
   FavouritesPlaceholder,
   HomePlaceholder,
-  LoginPlaceholder,
   ProfilePlaceholder,
   RegisterPlaceholder,
 } from './PlaceholderScreens';
@@ -42,7 +42,7 @@ const navigationTheme = {
 function AuthNavigator() {
   return (
     <AuthStack.Navigator initialRouteName="Login">
-      <AuthStack.Screen name="Login" component={LoginPlaceholder} />
+      <AuthStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
       <AuthStack.Screen name="Register" component={RegisterPlaceholder} />
     </AuthStack.Navigator>
   );

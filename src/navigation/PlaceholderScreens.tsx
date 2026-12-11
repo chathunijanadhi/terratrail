@@ -5,12 +5,12 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { useAppDispatch } from '../app/hooks';
-import { closePreview, openPreview } from '../app/store';
+import { closePreview } from '../app/store';
 import { Button } from '../shared/components/Button';
 import { EmptyState } from '../shared/components/FeedbackStates';
 import { Screen } from '../shared/components/Screen';
 import { lightTheme } from '../shared/theme/lightTheme';
-import type { AuthStackParamList, MainTabParamList, RootStackParamList } from './types';
+import type { MainTabParamList, RootStackParamList } from './types';
 
 const previewCountryCode = 'LK';
 const screenEdges = ['left', 'right'] as const;
@@ -35,22 +35,6 @@ function Placeholder({ title, message, children, includeBottomInset = false }: P
         {children}
       </ScrollView>
     </Screen>
-  );
-}
-
-export function LoginPlaceholder({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
-  const dispatch = useAppDispatch();
-
-  return (
-    <Placeholder title="TerraTrail" message="Sign-in is coming in a later milestone." includeBottomInset>
-      <Button
-        label="Open registration placeholder"
-        onPress={() => navigation.navigate('Register')}
-      />
-      {__DEV__ ? (
-        <Button label="Preview main tabs" onPress={() => dispatch(openPreview())} />
-      ) : null}
-    </Placeholder>
   );
 }
 
