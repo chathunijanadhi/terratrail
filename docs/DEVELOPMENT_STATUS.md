@@ -234,7 +234,7 @@ Status: Committed as `08ac117`.
 
 ## Milestones 17–19 — Restore sessions, add logout, and model country data
 
-Status: Awaiting student review as one commit.
+Status: Committed together as `3b19eb1`.
 
 - [x] Milestone 17. Check SecureStore before rendering navigation. Validate the access token against DummyJSON, renew it once if rejected, and clear invalid saved sessions. Preserve stored tokens after a transient validation failure and offer Retry.
 - [x] Milestone 18. Show the signed-in name on Home and the account details on Profile. Sign-out clears the stored tokens and in-memory state before returning to Login. A failed deletion remains retryable on Profile.
@@ -249,4 +249,20 @@ Status: Awaiting student review as one commit.
 - Live countries.dev checks returned HTTP 200 for the projected `/countries` list and `/alpha/LK`. The list contained 250 unique alpha-2 codes in one response. The Sri Lanka record included a flag emoji, HTTPS PNG/SVG links, and the expected country details.
 - Native restart persistence and sign-out remain unverified on a device. Country list and detail fetching in the app starts in Milestone 20.
 
-Proposed next milestone after student review: Milestone 20, configure the country RTK Query API.
+## Milestone 20 — Configure the country RTK Query API
+
+Status: Awaiting student review.
+
+- [x] Register the countries API reducer and middleware. Expose separate hooks for the mapped list and ISO alpha-2 detail queries.
+- [x] Normalize detail cache keys, validate mapped responses, and request public country data without authentication credentials.
+- [x] Map request failures to readable errors. Use an eight-second timeout per attempt and one automatic retry for transient failures. Skip automatic retry for 404 and 429 responses.
+
+### Verification
+
+- `npm test` passed all 68 tests in nine suites, including nine country API tests.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- Live requests through the configured Redux store returned 250 countries and the separate Sri Lanka detail for `LK`.
+- `npx expo export --platform android --platform ios --output-dir dist/milestone-20` produced both Hermes bundles.
+- The requests were verified through the store. The country screens still show placeholders until the upcoming UI milestones.
+
+Proposed next milestone after student review: Milestone 21, build reusable country cards.
