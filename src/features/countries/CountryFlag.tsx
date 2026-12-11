@@ -15,6 +15,7 @@ function FlagImage({ uri, large }: { uri: string | null; large: boolean }) {
       style={styles.image}
       contentFit="contain"
       cachePolicy="memory-disk"
+      priority={large ? 'high' : 'low'}
       accessible={false}
       onError={() => setFailed(true)}
     />

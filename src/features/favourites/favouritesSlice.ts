@@ -54,9 +54,8 @@ const favouritesSlice = createSlice({
       }
       state.pending = { code, previous: state.entries[code], operation };
       state.saveFailed = false;
-      if (operation === 'remove') {
-        delete state.entries[code];
-      } else {
+      // Keep the journal mounted until a removal has actually been saved.
+      if (operation !== 'remove') {
         state.entries[code] = payload.entry;
       }
     },
@@ -65,7 +64,9 @@ const favouritesSlice = createSlice({
         return;
       }
       const { code, previous, operation } = state.pending;
-      if (!payload.saved) {
+      if (payload.saved && operation === 'remove') {
+        delete state.entries[code];
+      } else if (!payload.saved && operation !== 'remove') {
         if (previous) {
           state.entries[code] = previous;
         } else {

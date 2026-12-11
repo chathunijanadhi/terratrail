@@ -1,8 +1,8 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 
 import { useAppSelector } from '../../app/hooks';
 import type { MainTabParamList, RootStackParamList } from '../../navigation/types';
@@ -11,7 +11,6 @@ import { Input } from '../../shared/components/Input';
 import { Screen } from '../../shared/components/Screen';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { selectAuthProfile } from '../auth/authSlice';
-import { FavouriteButton } from '../favourites/FavouriteButton';
 import { FavouritesStatus } from '../favourites/FavouritesStatus';
 import { CountryCard } from './CountryCard';
 import { getCountryErrorMessage, useGetCountriesQuery } from './countriesApi';
@@ -64,6 +63,12 @@ function CountrySeparator() {
 }
 
 export function HomeScreen({ navigation }: HomeProps) {
+  const openCountry = useCallback((countryCode: string) => {
+    navigation.navigate('CountryDetails', { countryCode });
+  }, [navigation]);
+  const renderCountry = useCallback<ListRenderItem<CountrySummary>>(({ item }) => (
+    <CountryCard country={item} onPress={openCountry} showFavouriteAction />
+  ), [openCountry]);
   const profile = useAppSelector(selectAuthProfile);
   const { data, isError, isFetching, error, refetch } = useGetCountriesQuery();
   const [search, setSearch] = useState('');
@@ -108,13 +113,7 @@ export function HomeScreen({ navigation }: HomeProps) {
         testID="country-list"
         data={visibleCountries}
         keyExtractor={(country) => country.code}
-        renderItem={({ item }) => (
-          <CountryCard
-            country={item}
-            onPress={(countryCode) => navigation.navigate('CountryDetails', { countryCode })}
-            favouriteAction={<FavouriteButton country={item} compact />}
-          />
-        )}
+        renderItem={renderCountry}
         ItemSeparatorComponent={CountrySeparator}
         refreshing={hasData && isFetching}
         onRefresh={hasData ? refresh : undefined}

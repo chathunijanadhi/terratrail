@@ -1,7 +1,8 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useCallback } from 'react';
+import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 
 import { useAppSelector } from '../../app/hooks';
 import type { MainTabParamList, RootStackParamList } from '../../navigation/types';
@@ -10,9 +11,9 @@ import { Screen } from '../../shared/components/Screen';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { selectAuthStatus } from '../auth/authSlice';
 import { CountryCard } from '../countries/CountryCard';
-import { FavouriteButton } from './FavouriteButton';
 import { FavouritesStatus } from './FavouritesStatus';
 import { selectFavouriteEntries, selectFavouritesStatus } from './favouritesSlice';
+import type { FavouriteEntry } from './types';
 
 type FavouritesProps = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Favourites'>,
@@ -24,6 +25,18 @@ function Separator() {
 }
 
 export function FavouritesScreen({ navigation }: FavouritesProps) {
+  const openCountry = useCallback((countryCode: string) => {
+    navigation.navigate('CountryDetails', { countryCode });
+  }, [navigation]);
+  const renderFavourite = useCallback<ListRenderItem<FavouriteEntry>>(({ item }) => (
+    <CountryCard
+      country={item.country}
+      onPress={openCountry}
+      showFavouriteAction
+      noteSaved={Boolean(item.note)}
+      photoSaved={Boolean(item.photoFilename)}
+    />
+  ), [openCountry]);
   const entries = useAppSelector(selectFavouriteEntries);
   const signedIn = useAppSelector(selectAuthStatus) === 'signed-in';
   const ready = useAppSelector(selectFavouritesStatus) === 'ready';
@@ -33,15 +46,7 @@ export function FavouritesScreen({ navigation }: FavouritesProps) {
       <FlatList
         data={entries}
         keyExtractor={(entry) => entry.country.code}
-        renderItem={({ item }) => (
-          <CountryCard
-            country={item.country}
-            onPress={(countryCode) => navigation.navigate('CountryDetails', { countryCode })}
-            favouriteAction={<FavouriteButton country={item.country} compact />}
-            noteSaved={Boolean(item.note)}
-            photoSaved={Boolean(item.photoFilename)}
-          />
-        )}
+        renderItem={renderFavourite}
         ItemSeparatorComponent={Separator}
         contentContainerStyle={styles.content}
         style={styles.list}

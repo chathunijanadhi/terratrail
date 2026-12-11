@@ -1,20 +1,21 @@
 import Feather from '@expo/vector-icons/Feather';
-import type { ReactNode } from 'react';
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { lightTheme } from '../../shared/theme/lightTheme';
+import { FavouriteButton } from '../favourites/FavouriteButton';
 import { CountryFlag } from './CountryFlag';
 import type { CountrySummary } from './types';
 
 type CountryCardProps = {
   country: CountrySummary;
   onPress: (countryCode: string) => void;
-  favouriteAction?: ReactNode;
+  showFavouriteAction?: boolean;
   noteSaved?: boolean;
   photoSaved?: boolean;
 };
 
-export function CountryCard({ country, onPress, favouriteAction, noteSaved, photoSaved }: CountryCardProps) {
+export const CountryCard = memo(function CountryCard({ country, onPress, showFavouriteAction, noteSaved, photoSaved }: CountryCardProps) {
   const { code, name, capital, region, flagUrl } = country;
   const details = [capital, region].filter(Boolean).join(' · ');
   const journalStatus = [noteSaved && 'Note saved', photoSaved && 'Photo saved'].filter(Boolean).join(', ');
@@ -39,10 +40,10 @@ export function CountryCard({ country, onPress, favouriteAction, noteSaved, phot
         </View>
         <Feather name="chevron-right" size={20} color={lightTheme.colors.accent} accessible={false} />
       </Pressable>
-      {favouriteAction}
+      {showFavouriteAction ? <FavouriteButton country={country} compact /> : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {

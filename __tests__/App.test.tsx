@@ -423,6 +423,45 @@ test('shows a missing detail response and can retry the same country', async () 
   expect(await screen.findByRole('header', { name: 'Sri Lanka' })).toBeOnTheScreen();
 });
 
+test('shows the cached list summary when the detail request fails offline and recovers on retry', async () => {
+  jest.mocked(fetch)
+    .mockResolvedValueOnce(json(countryList))
+    .mockRejectedValueOnce(new TypeError('Offline'))
+    .mockRejectedValueOnce(new TypeError('Still offline'));
+  const user = userEvent.setup();
+  await render(<App />);
+  await user.press(screen.getByRole('button', { name: 'Preview main tabs' }));
+  await user.press(await screen.findByRole('button', { name: /^Sri Lanka,/ }));
+
+  expect(await screen.findByText('Could not reach the country service. Check your connection and try again.')).toBeOnTheScreen();
+  expect(screen.getByText('Country list snapshot')).toBeOnTheScreen();
+  expect(screen.getByText(sriLanka.capital)).toBeOnTheScreen();
+  expect(fetch).toHaveBeenCalledTimes(3);
+
+  await user.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('Colombo')).toBeOnTheScreen();
+  expect(screen.queryByText('Country list snapshot')).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(4);
+});
+
+test('preserves the active account if secure sign-out fails and clears it after retry', async () => {
+  await writeFavourites(1, [savedEntry]);
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify(tokens));
+  jest.mocked(fetch).mockResolvedValueOnce(json(profile));
+  jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('Secure store locked'));
+  const user = userEvent.setup();
+  await render(<App />);
+
+  await user.press(await screen.findByLabelText('Profile'));
+  await user.press(await screen.findByRole('button', { name: 'Sign out' }));
+  expect(await screen.findByText('Could not remove the saved session. Try signing out again.')).toBeOnTheScreen();
+  expect(store.getState().auth.status).toBe('signed-in');
+  await user.press(screen.getByRole('button', { name: 'Sign out' }));
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeOnTheScreen();
+  expect(store.getState().favourites.status).toBe('idle');
+  expect(await readFavourites(1)).toEqual([savedEntry]);
+});
+
 test('shows an invalid detail route without sending a request', async () => {
   await render(
     <SafeAreaProvider>

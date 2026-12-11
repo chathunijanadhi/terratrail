@@ -245,3 +245,40 @@ test('discards an unused copy when the account changes during photo preparation'
   expect((await readFavourites(1))[0]?.photoFilename).toBe(first.filename);
   expect(await readFavourites(2)).toEqual([]);
 });
+
+test('keeps a draft open through failed favourite removal and discards it after a successful retry', async () => {
+  jest.mocked(pickJournalPhoto).mockResolvedValueOnce({ status: 'selected', photo: picked });
+  jest.mocked(storeJournalPhotoDraft).mockResolvedValueOnce(second);
+  const user = userEvent.setup();
+  await openPhotoControls(first.filename);
+  await user.press(await screen.findByRole('button', { name: 'Choose another photo' }));
+  expect(await screen.findByLabelText('Travel photo draft')).toBeOnTheScreen();
+  const entry = selectFavouriteEntry(store.getState(), 'LK');
+
+  jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('Storage unavailable'));
+  await act(async () => { await store.dispatch(toggleFavourite(saved.country, entry)); });
+  expect(screen.getByLabelText('Travel photo draft')).toBeOnTheScreen();
+  expect(discardJournalPhotoDraft).not.toHaveBeenCalled();
+  expect(discardSavedJournalPhoto).not.toHaveBeenCalled();
+
+  await act(async () => { await store.dispatch(toggleFavourite(saved.country, entry)); });
+  expect(screen.queryByLabelText('Travel photo draft')).toBeNull();
+  expect(discardJournalPhotoDraft).toHaveBeenCalledWith(second);
+  expect(discardSavedJournalPhoto).toHaveBeenCalledWith(1, first.filename);
+});
+
+test('keeps the saved attachment when camera access is denied or gallery selection is cancelled', async () => {
+  jest.mocked(pickJournalPhoto)
+    .mockResolvedValueOnce({ status: 'error', issue: { message: 'Camera access is off.', offerSettings: true } })
+    .mockResolvedValueOnce({ status: 'cancelled' });
+  jest.mocked(getSavedJournalPhotoUri).mockReturnValue(first.uri);
+  const user = userEvent.setup();
+  await openPhotoControls(first.filename);
+  await user.press(await screen.findByRole('button', { name: 'Retake photo' }));
+  expect(await screen.findByRole('button', { name: 'Open Settings' })).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Choose another photo' }));
+  expect(screen.getByLabelText('Saved travel photo')).toBeOnTheScreen();
+  expect(storeJournalPhotoDraft).not.toHaveBeenCalled();
+  expect(discardSavedJournalPhoto).not.toHaveBeenCalled();
+  expect((await readFavourites(1))[0]?.photoFilename).toBe(first.filename);
+});

@@ -14,7 +14,7 @@ import { JournalPhoto } from '../journal/JournalPhoto';
 import { PersonalNote } from '../journal/PersonalNote';
 import { CountryFlag } from './CountryFlag';
 import { normalizeCountryCode } from './countryMapper';
-import { getCountryErrorMessage, useGetCountryByCodeQuery } from './countriesApi';
+import { countriesApi, getCountryErrorMessage, useGetCountryByCodeQuery } from './countriesApi';
 import type { CountryDetail, CountrySummary } from './types';
 
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -46,7 +46,12 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
   const code = normalizeCountryCode(route.params?.countryCode);
   const savedCountry = useAppSelector((state) => code ? selectFavouriteEntry(state, code)?.country : undefined);
   const { currentData: country, isError, isFetching, error, refetch } = useGetCountryByCodeQuery(code ?? skipToken);
-  const summary = country ?? savedCountry;
+  const { cachedCountry } = countriesApi.endpoints.getCountries.useQueryState(undefined, {
+    selectFromResult: ({ data }) => ({ cachedCountry: code ? data?.find((item) => item.code === code) : undefined }),
+  });
+  const errorCode = error?.code;
+  const canUseCachedSummary = errorCode === 'network' || errorCode === 'timeout' || errorCode === 'service';
+  const summary = country ?? savedCountry ?? (isFetching || canUseCachedSummary ? cachedCountry : undefined);
 
   function refresh() {
     if (code && !isFetching) {
@@ -82,9 +87,10 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
         <View style={styles.content}>
           <CountryFlag uri={summary.flagUrl} large />
           <Text accessibilityRole="header" style={styles.title}>{summary.name}</Text>
-          {!country ? <Text style={styles.label}>Saved country snapshot</Text> : null}
+          {!country ? <Text style={styles.label}>{savedCountry ? 'Saved country snapshot' : 'Country list snapshot'}</Text> : null}
           <FavouriteButton country={summary} />
           <FavouritesStatus />
+          {!country && isFetching ? <LoadingState label="Loading country details…" /> : null}
           {isError ? (
             <ErrorState
               title="Could not refresh country details"

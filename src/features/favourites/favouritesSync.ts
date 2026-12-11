@@ -66,7 +66,8 @@ const persistChange = (change: FavouriteChange, obsoletePhoto?: string): Favouri
   if (updated.status !== 'ready' || updated.generation !== generation || !updated.pending) {
     return false;
   }
-  const entries = Object.values(updated.entries);
+  const entries = Object.values(updated.entries)
+    .filter((entry) => change.operation !== 'remove' || entry.country.code !== change.code);
   try {
     await writeFavourites(ownerId, entries);
   } catch {

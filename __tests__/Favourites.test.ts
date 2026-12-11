@@ -153,6 +153,33 @@ test('accepts exactly 300 characters and preserves internal line breaks when tri
   expect(noteSchema.parse('  First line\nSecond line  ')).toBe('First line\nSecond line');
 });
 
+test('ignores late hydration for the previous account and retries a native read error safely', async () => {
+  const slow = Promise.withResolvers<string | null>();
+  const started = Promise.withResolvers<void>();
+  await writeFavourites(2, [{ ...entry, country: japan }]);
+  jest.mocked(AsyncStorage.getItem)
+    .mockImplementationOnce(() => {
+      started.resolve();
+      return slow.promise;
+    })
+    .mockRejectedValueOnce(new Error('Native storage unavailable'));
+
+  store.dispatch(sessionRestored(profile));
+  await started.promise;
+  store.dispatch(sessionCleared());
+  store.dispatch(sessionRestored({ ...profile, id: 2 }));
+  await waitForHydration();
+  expect(store.getState().favourites).toMatchObject({ ownerId: 2, status: 'load-failed' });
+
+  await store.dispatch(hydrateFavourites());
+  expect(selectIsFavourite(store.getState(), 'JP')).toBe(true);
+  slow.resolve(JSON.stringify({ version: 1, entries: [entry] }));
+  await readFavourites(1);
+  expect(selectIsFavourite(store.getState(), 'LK')).toBe(false);
+  expect(selectIsFavourite(store.getState(), 'JP')).toBe(true);
+  expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1);
+});
+
 test('updates only the note, restores it for its owner, and clears it without removing the favourite or photo reference', async () => {
   const photoFilename = 'travel-photo.jpg';
   await writeFavourites(1, [{ ...entry, photoFilename }]);
@@ -164,6 +191,9 @@ test('updates only the note, restores it for its owner, and clears it without re
   await expect(readFavourites(1)).resolves.toEqual([expect.objectContaining({
     note: 'Tea country\nTake the train', photoFilename, country: sriLanka, addedAt: entry.addedAt,
   })]);
+  const writeCount = jest.mocked(AsyncStorage.setItem).mock.calls.length;
+  await expect(store.dispatch(saveFavouriteNote('LK', 'x'.repeat(NOTE_MAX_LENGTH + 1)))).resolves.toBe(false);
+  expect(AsyncStorage.setItem).toHaveBeenCalledTimes(writeCount);
 
   store.dispatch(sessionCleared());
   store.dispatch(sessionRestored({ ...profile, id: 2 }));

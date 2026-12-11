@@ -355,7 +355,7 @@ Status: Committed together as `298e466`.
 
 ## Milestones 42–46 — Persist journal photos and refine responsive layouts
 
-Status: Awaiting student review as one commit.
+Status: Committed together as `1006533`.
 
 - [x] Milestone 42. Save each photo in a private account directory and store its relative filename in the corresponding country record. Resolve the photo when opening a saved journal after a session reload.
 - [x] Milestone 43. Copy and verify the replacement, write its reference, then delete the old file. Keep the saved photo and the draft available for retry if the write fails.
@@ -377,4 +377,28 @@ Status: Awaiting student review as one commit.
 3. Deny camera access and check the Settings action when access has been permanently denied. Cancel the gallery picker and check that the saved photo remains visible.
 4. Try a narrow phone and a larger display, with large system text and TalkBack or VoiceOver enabled. Check that photo and note actions are labelled, reach every action, and confirm that the multiline note editor and its Save and Cancel buttons can be reached with the keyboard open.
 
-Proposed next milestone after student review: Milestone 47, optimize list rendering and image loading.
+## Milestones 47–51 — Optimize country lists and verify recovery
+
+Status: Code and automated checks ready for student review. Milestone 51 device execution is pending.
+
+- [x] Milestone 47. Inspected Home and Favourites list rendering. Stable navigation callbacks and memoized cards let unchanged rows skip parent-driven renders. Flags retain their existing sizes and memory/disk cache. Detail flags receive higher loading priority than thumbnails. No timing benchmarks were collected. [Expo Image loading priority](https://docs.expo.dev/versions/v58.0.0/sdk/image/#priority)
+- [x] Milestone 48. Verify secure sign-out retry, preservation of account favourites after sign-out, recovery from a native storage read error, and rejection of late hydration from a previous account.
+- [x] Milestone 49. Verify that an oversized note cannot overwrite storage and that camera denial or gallery cancellation preserves a saved attachment. The existing suite also covers replacement rollback, missing files, and metadata-first deletion.
+- [x] Milestone 50. Show a cached country summary while loading details or recovering from network, timeout, or service failures. The cached-summary lookup does not start another list request. Keep the journal open through a failed favourite-removal write so draft edits remain available.
+- [ ] Milestone 51. Record actual device results for process restart, the camera and gallery, and small- and large-screen interaction.
+
+### Verification
+
+- `npm test` passed all 113 tests in 15 suites. Native storage, camera and gallery interactions, and network failures were exercised with mocks.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- `npx expo export --platform android --platform ios --output-dir dist/milestones-47-51` produced Hermes bundles for both platforms.
+- This Windows workspace had no Android SDK platform tools or emulator available, and no connected mobile test target was detected. Native restart, actual photo capture and selection, and keyboard and assistive-technology checks remain pending on both platforms.
+
+### Device checks
+
+1. Run `npm start` and open TerraTrail on the test device. Sign in, save a country, and add a note and a gallery photo. Fully close the process, relaunch, and check both attachments from Favourites.
+2. Replace the photo using the camera, relaunch again, then remove only the photo. Deny camera permission and cancel gallery selection in separate runs. Record what happens to the saved entry and any draft.
+3. Load Home while online, turn off connectivity, and open an unsaved country whose details have never been opened. Verify that its list summary appears. Restore connectivity and tap **Retry** to load the full details.
+4. Use a narrow and a large display with increased system text. With TalkBack or VoiceOver enabled, verify the journal controls and reach Save and Cancel while the multiline editor's keyboard is open. Record each result with the platform, OS version, device model, and date.
+
+Milestone 52 covers documenting project setup and architecture.
