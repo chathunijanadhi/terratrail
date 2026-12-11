@@ -267,7 +267,7 @@ Status: Committed as `ac510ea`.
 
 ## Milestone 21 — Build reusable country cards
 
-Status: Awaiting student review.
+Status: Committed as `c8b5605`.
 
 - [x] Display the country name and available capital and region facts in a themed card that allows the text to wrap.
 - [x] Use Expo Image for cached flags and a Feather fallback for missing or failed images.
@@ -281,4 +281,22 @@ Status: Awaiting student review.
 - npm installation succeeded after retrying a connection reset and reported an optional watcher install-script warning.
 - On-device flag rendering, caching, and layout at larger text sizes remain unverified.
 
-Proposed next milestone after student review: Milestone 22, render the live country discovery list.
+## Milestones 22–26 — Build country discovery and details
+
+Status: Awaiting student review as one commit.
+
+- [x] Milestone 22. Replace the Home sample with a live RTK Query list rendered in a virtualized FlatList keyed by country code.
+- [x] Milestone 23. Show loading, retryable errors and an empty state. Pull to refresh and keep populated results visible when refresh fails.
+- [x] Milestone 24. Search locally by name, capital, or code and filter by region. Show a distinct no-match state with a clear-filters action.
+- [x] Milestone 25. Pass only the country code to the details route, fetch its detail independently, and show invalid-code and request errors.
+- [x] Milestone 26. Display the flag and available facts, with localized formatting for population and area. Reuse the flag fallback on both screens.
+
+### Verification
+
+- `npm test` passed all 74 tests in ten suites. Updated app tests cover discovery loading, rate-limit feedback, retry, empty results, pull-to-refresh, retained results after a refresh failure, search, region selection, independent detail requests, detail retry, and invalid detail codes.
+- `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
+- `npx expo export --platform android --platform ios --output-dir dist/milestones-22-26` produced both Hermes bundles.
+- The live provider returned 250 countries at the Milestone 20 API check. The new screens were exercised with mocked responses. Native scrolling, refresh gestures, and flag rendering remain unverified on a device.
+- Favourites remains a placeholder with a route back to Home. Its sample detail shortcut was retired once live Home navigation was available.
+
+Proposed next milestone after student review: Milestone 27, implement the favourites slice and selectors.

@@ -37,13 +37,15 @@ Tap **Sign in** with blank fields to check field errors. Try an incorrect passwo
 
 Choose **Create an account** to open Register. Try an invalid email and mismatched passwords, then correct the fields and submit using fictional details. A successful simulation returns to Login with a confirmation. Sign in with the public DummyJSON demo credentials displayed there.
 
-Select **Preview main tabs**, then open the sample country details from Home and Favourites. Use **Profile → Exit navigation preview** to return to Login. The preview uses temporary state and clears when the app reloads.
+In development, select **Preview main tabs** to browse countries without signing in. Use **Profile → Exit navigation preview** to return to Login.
 
 Sign in with the demo credentials shown on Login. Confirm that Home greets you by name, then fully close and reopen the app to check session restoration. Open **Profile → Sign out**, confirm that Login opens, and reopen the app again to check that the session stays cleared.
 
+On Home, search by country name, capital, or two-letter code and select a region. Clear the filters, pull down to refresh, and open a country card to view its flag and available facts. To check error recovery, retry a failed request after restoring your connection.
+
 ## Country data
 
-TerraTrail uses [countries.dev](https://countries.dev/docs) for its country models. Its free, no-key endpoints supply the country facts required for discovery, ISO alpha-2 identifiers, and HTTPS flag URLs. TerraTrail's mapper prefers the provider's PNG flag link and uses its SVG link when a PNG is unavailable. Those links can point to sources such as FlagCDN or Wikimedia Commons. The country browsing screens will consume the API in later milestones.
+TerraTrail uses the free, no-key countries.dev API. Home fetches the country list through RTK Query, and Country Details sends a separate request using the country's ISO alpha-2 code. TerraTrail prefers the provider's HTTPS PNG flag and uses its SVG link when a PNG is unavailable. Those links can point to sources such as FlagCDN or Wikimedia Commons. [countries.dev documentation](https://countries.dev/docs)
 
 ## Code checks
 

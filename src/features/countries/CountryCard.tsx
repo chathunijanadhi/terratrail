@@ -1,43 +1,14 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Image } from 'expo-image';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { lightTheme } from '../../shared/theme/lightTheme';
+import { CountryFlag } from './CountryFlag';
 import type { CountrySummary } from './types';
 
 type CountryCardProps = {
   country: CountrySummary;
   onPress: (countryCode: string) => void;
 };
-
-function CountryFlag({ uri }: { uri: string | null }) {
-  const [failed, setFailed] = useState(false);
-
-  return (
-    <View style={styles.flagFrame} accessible={false}>
-      {uri && !failed ? (
-        <Image
-          testID="country-flag-image"
-          source={{ uri }}
-          style={styles.flagImage}
-          contentFit="contain"
-          cachePolicy="memory-disk"
-          accessible={false}
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <Feather
-          testID="country-flag-fallback"
-          name="flag"
-          size={20}
-          color={lightTheme.colors.muted}
-          accessible={false}
-        />
-      )}
-    </View>
-  );
-}
 
 export function CountryCard({ country, onPress }: CountryCardProps) {
   const { code, name, capital, region, flagUrl } = country;
@@ -54,7 +25,7 @@ export function CountryCard({ country, onPress }: CountryCardProps) {
       onPress={() => onPress(code)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <CountryFlag key={flagUrl ?? ''} uri={flagUrl} />
+      <CountryFlag uri={flagUrl} />
       <View style={styles.text}>
         <Text style={styles.name}>{name}</Text>
         {details ? <Text style={styles.details}>{details}</Text> : null}
@@ -79,16 +50,6 @@ const styles = StyleSheet.create({
   pressed: {
     backgroundColor: lightTheme.colors.background,
   },
-  flagFrame: {
-    width: 48,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: lightTheme.radii.sm,
-    backgroundColor: lightTheme.colors.background,
-    overflow: 'hidden',
-  },
-  flagImage: { width: '100%', height: '100%' },
   text: {
     flex: 1,
     minWidth: 0,

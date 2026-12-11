@@ -8,13 +8,11 @@ import { useAppSelector } from '../app/hooks';
 import { LoginScreen } from '../features/auth/LoginScreen';
 import { RegisterScreen } from '../features/auth/RegisterScreen';
 import { selectAuthStatus } from '../features/auth/authSlice';
+import { CountryDetailsScreen } from '../features/countries/CountryDetailsScreen';
+import { HomeScreen } from '../features/countries/HomeScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { lightTheme } from '../shared/theme/lightTheme';
-import {
-  CountryDetailsPlaceholder,
-  FavouritesPlaceholder,
-  HomePlaceholder,
-} from './PlaceholderScreens';
+import { FavouritesPlaceholder } from './PlaceholderScreens';
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from './types';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
@@ -62,7 +60,7 @@ function MainTabs() {
         ),
       })}
     >
-      <Tabs.Screen name="Home" component={HomePlaceholder} />
+      <Tabs.Screen name="Home" component={HomeScreen} />
       <Tabs.Screen name="Favourites" component={FavouritesPlaceholder} />
       <Tabs.Screen name="Profile" component={ProfileScreen} />
     </Tabs.Navigator>
@@ -81,7 +79,7 @@ export function RootNavigator() {
             <RootStack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
             <RootStack.Screen
               name="CountryDetails"
-              component={CountryDetailsPlaceholder}
+              component={CountryDetailsScreen}
               options={{ title: 'Country details' }}
             />
           </>

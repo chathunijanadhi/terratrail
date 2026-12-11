@@ -26,6 +26,13 @@ function countryError(code: CountryApiError['code']): CountryApiError {
   return { code, message: errorMessages[code] };
 }
 
+export function getCountryErrorMessage(error?: { code?: string }): string {
+  const code = error?.code;
+  return code && Object.hasOwn(errorMessages, code)
+    ? errorMessages[code as CountryApiError['code']]
+    : errorMessages.service;
+}
+
 function httpStatus(error: FetchBaseQueryError): number | undefined {
   if (typeof error.status === 'number') {
     return error.status;

@@ -1,9 +1,13 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
+import { Provider } from 'react-redux';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import App from '../App';
 import { closePreview, store } from '../src/app/store';
 import { sessionCleared } from '../src/features/auth/authSlice';
+import { countriesApi } from '../src/features/countries/countriesApi';
+import { CountryDetailsScreen } from '../src/features/countries/CountryDetailsScreen';
 
 jest.mock('react-native-safe-area-context', () =>
   jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -31,6 +35,25 @@ const registration = {
   email: 'samira@example.com',
   password: 'Coast2024',
 };
+const sriLanka = {
+  alpha2Code: 'LK', name: 'Sri Lanka', capital: 'Sri Jayawardenepura Kotte', region: 'Asia',
+};
+const ivoryCoast = {
+  alpha2Code: 'CI', name: 'Côte d’Ivoire', capital: 'Yamoussoukro', region: 'Africa',
+};
+const countryList = [sriLanka, ivoryCoast];
+const sriLankaDetail = {
+  ...sriLanka,
+  capital: 'Colombo',
+  population: 21919000,
+  area: 65610,
+  languages: [{ name: 'Tamil' }, { name: 'Sinhalese' }],
+  currencies: [{ code: 'LKR', name: 'Sri Lankan rupee' }],
+};
+
+function json(data: unknown) {
+  return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
+}
 
 async function fillRegistration(email: string, confirmation: string) {
   await fireEvent.changeText(await screen.findByLabelText('First name'), registration.firstName);
@@ -45,9 +68,22 @@ beforeEach(() => {
   store.dispatch(closePreview());
   store.dispatch(sessionCleared());
   jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    if (input instanceof Request && new URL(input.url).origin === 'https://countries.dev') {
+      const path = new URL(input.url).pathname;
+      if (path === '/countries') {
+        return json(countryList);
+      }
+      if (path === '/alpha/LK') {
+        return json(sriLankaDetail);
+      }
+    }
+    throw new Error('Unexpected request in app test');
+  });
 });
 
 afterEach(() => {
+  store.dispatch(countriesApi.util.resetApiState());
   jest.restoreAllMocks();
   jest.mocked(SecureStore.setItemAsync).mockReset();
   jest.mocked(SecureStore.getItemAsync).mockReset();
@@ -99,7 +135,7 @@ test('refreshes rejected access tokens once and validates the renewed session', 
 
   await render(<App />);
   expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
-  expect(fetchMock).toHaveBeenCalledTimes(3);
+  expect(fetchMock.mock.calls.filter(([input]) => typeof input === 'string')).toHaveLength(3);
   expect(fetchMock).toHaveBeenNthCalledWith(2, 'https://dummyjson.com/auth/refresh', expect.objectContaining({
     body: JSON.stringify({ refreshToken: tokens.refreshToken }),
   }));
@@ -121,7 +157,7 @@ test('clears rejected refresh tokens and explains why Login is required', async 
   await render(<App />);
   expect(await screen.findByText('Your saved session is no longer valid. Sign in again.')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen();
-  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock.mock.calls.filter(([input]) => typeof input === 'string')).toHaveLength(2);
   expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
 });
 
@@ -149,7 +185,7 @@ test('keeps saved tokens after a transient startup failure and restores them on 
   expect(screen.queryByLabelText('Home')).toBeNull();
   await user.press(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
-  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock.mock.calls.filter(([input]) => typeof input === 'string')).toHaveLength(2);
 });
 
 test('opens the registration form from Login and returns to Login', async () => {
@@ -266,7 +302,7 @@ test('opens Home only after both tokens are securely saved', async () => {
   }));
 
   await act(async () => { finishSaving(); });
-  expect(await screen.findByText('The country list is coming in a later milestone.')).toBeOnTheScreen();
+  expect(await screen.findByText('Sri Lanka')).toBeOnTheScreen();
   expect(screen.queryByLabelText('Password')).toBeNull();
   expect(store.getState().auth).toEqual({ status: 'signed-in', profile });
 });
@@ -305,20 +341,92 @@ test('toggles password visibility without losing the entered text', async () => 
   expect(screen.getByLabelText('Password')).toHaveDisplayValue('demo-password');
 });
 
-test.each([
-  ['Home', 'Sri Lanka, Capital: Sri Jayawardenepura Kotte, Region: Asia'],
-  ['Favourites', 'Preview saved country details'],
-])('opens the detail screen from %s with a country code', async (tab, action) => {
+test('requests detail data separately from the list and displays the country facts', async () => {
   const user = userEvent.setup();
   await render(<App />);
 
   await user.press(screen.getByRole('button', { name: 'Preview main tabs' }));
-  expect(await screen.findByText('The country list is coming in a later milestone.')).toBeOnTheScreen();
-  if (tab === 'Favourites') {
-    await user.press(screen.getByLabelText('Favourites'));
-  }
-  await user.press(await screen.findByRole('button', { name: action }));
-  expect(await screen.findByText('Preview for LK. Country data is coming in a later milestone.')).toBeOnTheScreen();
+  await user.press(await screen.findByRole('button', { name: /^Sri Lanka,/ }));
+  expect(await screen.findByRole('header', { name: 'Sri Lanka' })).toBeOnTheScreen();
+  expect(screen.getByText('Colombo')).toBeOnTheScreen();
+  expect(screen.getByText('Tamil, Sinhalese')).toBeOnTheScreen();
+  expect(screen.getByText('Sri Lankan rupee (LKR)')).toBeOnTheScreen();
+  expect(screen.getByText(`${new Intl.NumberFormat().format(65610)} km²`)).toBeOnTheScreen();
+  expect(screen.getByText(new Intl.NumberFormat().format(21919000))).toBeOnTheScreen();
+  expect(screen.queryByText('Time zones')).toBeNull();
+  const requests = jest.mocked(fetch).mock.calls
+    .map(([input]) => input instanceof Request ? new URL(input.url).pathname : null)
+    .filter(Boolean);
+  expect(requests).toEqual(['/countries', '/alpha/LK']);
+});
+
+test('combines accent-insensitive search with region filters and can clear both', async () => {
+  const user = userEvent.setup();
+  await render(<App />);
+  await user.press(screen.getByRole('button', { name: 'Preview main tabs' }));
+  const search = await screen.findByLabelText('Search countries');
+  await fireEvent.changeText(search, 'COTE');
+  expect(screen.getByText('Côte d’Ivoire')).toBeOnTheScreen();
+  expect(screen.queryByText('Sri Lanka')).toBeNull();
+
+  await user.press(screen.getByRole('button', { name: 'Asia' }));
+  expect(screen.getByText('No matching countries')).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(screen.getByText('Sri Lanka')).toBeOnTheScreen();
+  expect(screen.getByText('Côte d’Ivoire')).toBeOnTheScreen();
+  expect(jest.mocked(fetch)).toHaveBeenCalledTimes(1);
+});
+
+test('moves through list loading, error, retry, empty and refresh states', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  jest.mocked(fetch)
+    .mockReturnValueOnce(promise)
+    .mockResolvedValueOnce(json([]))
+    .mockResolvedValueOnce(json(countryList))
+    .mockResolvedValueOnce(new Response(null, { status: 429 }));
+  const user = userEvent.setup();
+  await render(<App />);
+  await user.press(screen.getByRole('button', { name: 'Preview main tabs' }));
+  expect(screen.getByText('Loading countries…')).toBeOnTheScreen();
+
+  await act(async () => { resolve(new Response(null, { status: 429 })); });
+  expect(await screen.findByText('Too many requests. Wait a moment and try again.')).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('No countries available')).toBeOnTheScreen();
+  await fireEvent(screen.getByTestId('country-list'), 'refresh');
+  expect(await screen.findByText('Sri Lanka')).toBeOnTheScreen();
+  await fireEvent(screen.getByTestId('country-list'), 'refresh');
+  expect(await screen.findByText('Could not refresh countries')).toBeOnTheScreen();
+  expect(screen.getByText('Sri Lanka')).toBeOnTheScreen();
+});
+
+test('shows a missing detail response and can retry the same country', async () => {
+  jest.mocked(fetch)
+    .mockResolvedValueOnce(json(countryList))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  const user = userEvent.setup();
+  await render(<App />);
+  await user.press(screen.getByRole('button', { name: 'Preview main tabs' }));
+  await user.press(await screen.findByRole('button', { name: /^Sri Lanka,/ }));
+  expect(await screen.findByText('This country could not be found.')).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('header', { name: 'Sri Lanka' })).toBeOnTheScreen();
+});
+
+test('shows an invalid detail route without sending a request', async () => {
+  await render(
+    <SafeAreaProvider>
+      <Provider store={store}>
+        <CountryDetailsScreen route={{
+          key: 'invalid-country', name: 'CountryDetails', params: { countryCode: 'LKA' },
+        }} />
+      </Provider>
+    </SafeAreaProvider>,
+  );
+
+  expect(screen.getByText('This country code is invalid.')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  expect(jest.mocked(fetch)).not.toHaveBeenCalled();
 });
 
 test('switches to Favourites and exits the preview from Profile', async () => {
@@ -327,7 +435,9 @@ test('switches to Favourites and exits the preview from Profile', async () => {
 
   await user.press(screen.getByRole('button', { name: 'Preview main tabs' }));
   await user.press(await screen.findByLabelText('Favourites'));
-  expect(await screen.findByText('Saved countries are coming in a later milestone.')).toBeOnTheScreen();
+  expect(await screen.findByText('No favourites yet')).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Explore countries' }));
+  expect(await screen.findByText('Sri Lanka')).toBeOnTheScreen();
   await user.press(screen.getByLabelText('Profile'));
   await user.press(await screen.findByRole('button', { name: 'Exit navigation preview' }));
   expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
