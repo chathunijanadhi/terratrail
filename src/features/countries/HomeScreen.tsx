@@ -11,6 +11,8 @@ import { Input } from '../../shared/components/Input';
 import { Screen } from '../../shared/components/Screen';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { selectAuthProfile } from '../auth/authSlice';
+import { FavouriteButton } from '../favourites/FavouriteButton';
+import { FavouritesStatus } from '../favourites/FavouritesStatus';
 import { CountryCard } from './CountryCard';
 import { getCountryErrorMessage, useGetCountriesQuery } from './countriesApi';
 import type { CountrySummary } from './types';
@@ -110,6 +112,7 @@ export function HomeScreen({ navigation }: HomeProps) {
           <CountryCard
             country={item}
             onPress={(countryCode) => navigation.navigate('CountryDetails', { countryCode })}
+            favouriteAction={<FavouriteButton country={item} compact />}
           />
         )}
         ItemSeparatorComponent={CountrySeparator}
@@ -142,6 +145,7 @@ export function HomeScreen({ navigation }: HomeProps) {
             {isError && countries.length > 0 ? (
               <ErrorState title="Could not refresh countries" message={getCountryErrorMessage(error)} onRetry={refresh} />
             ) : null}
+            <FavouritesStatus />
           </View>
         )}
         ListEmptyComponent={emptyState}

@@ -283,7 +283,7 @@ Status: Committed as `c8b5605`.
 
 ## Milestones 22–26 — Build country discovery and details
 
-Status: Awaiting student review as one commit.
+Status: Committed together as `1d381d2`.
 
 - [x] Milestone 22. Replace the Home sample with a live RTK Query list rendered in a virtualized FlatList keyed by country code.
 - [x] Milestone 23. Show loading, retryable errors and an empty state. Pull to refresh and keep populated results visible when refresh fails.
@@ -299,4 +299,22 @@ Status: Awaiting student review as one commit.
 - The live provider returned 250 countries at the Milestone 20 API check. The new screens were exercised with mocked responses. Native scrolling, refresh gestures, and flag rendering remain unverified on a device.
 - Favourites remains a placeholder with a route back to Home. Its sample detail shortcut was retired once live Home navigation was available.
 
-Proposed next milestone after student review: Milestone 27, implement the favourites slice and selectors.
+## Milestones 27–31 — Save and sync per-user favourites
+
+Status: Awaiting student review as one commit.
+
+- [x] Milestone 27. Add a Redux favourites slice keyed by country code, with selectors for selection and storage status.
+- [x] Milestone 28. Add accessible bookmark controls to Home cards as separate touch targets from opening Country Details.
+- [x] Milestone 29. Add a labelled favourite action to Country Details that reads and updates the same Redux state as Home.
+- [x] Milestone 30. Save validated country summaries and timestamps under versioned account keys in AsyncStorage. Keep authentication tokens in SecureStore.
+- [x] Milestone 31. Hydrate after login or session restoration, prevent writes before hydration, serialize storage operations by account, and clear the active collection at sign-out. If a save fails, restore the previous visible state and let the user try again.
+
+### Verification
+
+- `npm test` passed all 81 tests in 11 suites. New tests cover duplicate records, storage payloads and ordering, malformed data, hydration, account isolation, rollback, and shared Home and Details favourite controls.
+- `npm run lint`, `npm run typecheck`, `npx expo install --check`, and `git diff --check` passed. Expo Doctor passed all 20 checks.
+- `npx expo export --platform android --platform ios --output-dir dist/milestones-27-31` produced both Hermes bundles.
+- npm reported 22 moderate audit findings, the same count as Milestone 14, and an optional watcher install-script warning.
+- Native restart persistence is still unverified. The Favourites tab will display the saved entries in Milestone 32.
+
+Proposed next milestone after student review: Milestone 32, build the Favourites tab.

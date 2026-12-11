@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -429,13 +430,45 @@ test('shows an invalid detail route without sending a request', async () => {
   expect(jest.mocked(fetch)).not.toHaveBeenCalled();
 });
 
+test('saves from Home without opening Details and can remove the same favourite in Details', async () => {
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify(tokens));
+  jest.mocked(fetch).mockResolvedValueOnce(json(profile));
+  const { promise, resolve } = Promise.withResolvers<string | null>();
+  jest.mocked(AsyncStorage.getItem).mockReturnValueOnce(promise);
+  const user = userEvent.setup();
+  await render(<App />);
+
+  const save = await screen.findByRole('button', { name: 'Save Sri Lanka to favourites' });
+  expect(save).toBeDisabled();
+  expect(screen.getByText('Loading saved favourites…')).toBeOnTheScreen();
+  await act(async () => { resolve(null); });
+  await user.press(screen.getByRole('button', { name: 'Save Sri Lanka to favourites' }));
+  const removeFromHome = await screen.findByRole('button', { name: 'Remove Sri Lanka from favourites' });
+  expect(removeFromHome).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
+  expect(screen.getByLabelText('Search countries')).toBeOnTheScreen();
+  expect(jest.mocked(fetch).mock.calls.some(([input]) =>
+    input instanceof Request && new URL(input.url).pathname === '/alpha/LK',
+  )).toBe(false);
+
+  await user.press(screen.getByRole('button', { name: /^Sri Lanka,/ }));
+  expect(await screen.findByRole('header', { name: 'Sri Lanka' })).toBeOnTheScreen();
+  const removeFromDetails = screen.getByRole('button', { name: 'Remove Sri Lanka from favourites' });
+  expect(removeFromDetails).toBeEnabled();
+  await user.press(removeFromDetails);
+  expect(await screen.findByRole('button', { name: 'Save Sri Lanka to favourites' })).toBeEnabled();
+  expect(AsyncStorage.setItem).toHaveBeenLastCalledWith(
+    'terratrail:favourites:v1:1',
+    JSON.stringify({ version: 1, entries: [] }),
+  );
+});
+
 test('switches to Favourites and exits the preview from Profile', async () => {
   const user = userEvent.setup();
   await render(<App />);
 
   await user.press(screen.getByRole('button', { name: 'Preview main tabs' }));
   await user.press(await screen.findByLabelText('Favourites'));
-  expect(await screen.findByText('No favourites yet')).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Saved countries' })).toBeOnTheScreen();
   await user.press(screen.getByRole('button', { name: 'Explore countries' }));
   expect(await screen.findByText('Sri Lanka')).toBeOnTheScreen();
   await user.press(screen.getByLabelText('Profile'));

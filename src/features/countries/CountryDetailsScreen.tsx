@@ -6,6 +6,8 @@ import type { RootStackParamList } from '../../navigation/types';
 import { ErrorState, LoadingState } from '../../shared/components/FeedbackStates';
 import { Screen } from '../../shared/components/Screen';
 import { lightTheme } from '../../shared/theme/lightTheme';
+import { FavouriteButton } from '../favourites/FavouriteButton';
+import { FavouritesStatus } from '../favourites/FavouritesStatus';
 import { CountryFlag } from './CountryFlag';
 import { normalizeCountryCode } from './countryMapper';
 import { getCountryErrorMessage, useGetCountryByCodeQuery } from './countriesApi';
@@ -66,6 +68,8 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
         <View style={styles.content}>
           <CountryFlag uri={country.flagUrl} large />
           <Text accessibilityRole="header" style={styles.title}>{country.name}</Text>
+          <FavouriteButton country={country} />
+          <FavouritesStatus />
           {isError ? (
             <ErrorState
               title="Could not refresh country details"

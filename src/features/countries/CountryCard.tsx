@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { lightTheme } from '../../shared/theme/lightTheme';
@@ -8,9 +9,10 @@ import type { CountrySummary } from './types';
 type CountryCardProps = {
   country: CountrySummary;
   onPress: (countryCode: string) => void;
+  favouriteAction?: ReactNode;
 };
 
-export function CountryCard({ country, onPress }: CountryCardProps) {
+export function CountryCard({ country, onPress, favouriteAction }: CountryCardProps) {
   const { code, name, capital, region, flagUrl } = country;
   const details = [capital, region].filter(Boolean).join(' · ');
   const label = [name, capital && `Capital: ${capital}`, region && `Region: ${region}`]
@@ -18,34 +20,43 @@ export function CountryCard({ country, onPress }: CountryCardProps) {
     .join(', ');
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint="Opens country details"
-      onPress={() => onPress(code)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-    >
-      <CountryFlag uri={flagUrl} />
-      <View style={styles.text}>
-        <Text style={styles.name}>{name}</Text>
-        {details ? <Text style={styles.details}>{details}</Text> : null}
-      </View>
-      <Feather name="chevron-right" size={20} color={lightTheme.colors.accent} accessible={false} />
-    </Pressable>
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Opens country details"
+        onPress={() => onPress(code)}
+        style={({ pressed }) => [styles.openArea, pressed && styles.pressed]}
+      >
+        <CountryFlag uri={flagUrl} />
+        <View style={styles.text}>
+          <Text style={styles.name}>{name}</Text>
+          {details ? <Text style={styles.details}>{details}</Text> : null}
+        </View>
+        <Feather name="chevron-right" size={20} color={lightTheme.colors.accent} accessible={false} />
+      </Pressable>
+      {favouriteAction}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: lightTheme.spacing.md,
-    minHeight: 72,
-    padding: lightTheme.spacing.md,
     borderWidth: 1,
     borderColor: lightTheme.colors.border,
     borderRadius: lightTheme.radii.md,
     backgroundColor: lightTheme.colors.surface,
+    overflow: 'hidden',
+  },
+  openArea: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: lightTheme.spacing.md,
+    minHeight: 72,
+    padding: lightTheme.spacing.md,
   },
   pressed: {
     backgroundColor: lightTheme.colors.background,

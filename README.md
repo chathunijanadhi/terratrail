@@ -43,6 +43,8 @@ Sign in with the demo credentials shown on Login. Confirm that Home greets you b
 
 On Home, search by country name, capital, or two-letter code and select a region. Clear the filters, pull down to refresh, and open a country card to view its flag and available facts. To check error recovery, retry a failed request after restoring your connection.
 
+While signed in, save a country using its bookmark on Home. Open the same country and confirm its Details screen offers to remove it. Fully close and reopen the app, then check that the bookmark remains saved. Favourites are stored per account in unencrypted AsyncStorage on this device. Session tokens are stored separately in SecureStore.
+
 ## Country data
 
 TerraTrail uses the free, no-key countries.dev API. Home fetches the country list through RTK Query, and Country Details sends a separate request using the country's ISO alpha-2 code. TerraTrail prefers the provider's HTTPS PNG flag and uses its SVG link when a PNG is unavailable. Those links can point to sources such as FlagCDN or Wikimedia Commons. [countries.dev documentation](https://countries.dev/docs)

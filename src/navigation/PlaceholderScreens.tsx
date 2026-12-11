@@ -10,8 +10,8 @@ export function FavouritesPlaceholder({ navigation }: BottomTabScreenProps<MainT
     <Screen edges={['left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
         <EmptyState
-          title="No favourites yet"
-          message="Saved countries will appear here when favourites are available."
+          title="Saved countries"
+          message="Your saved countries will appear here in a later update."
           action={{ label: 'Explore countries', onPress: () => navigation.navigate('Home') }}
         />
       </ScrollView>
