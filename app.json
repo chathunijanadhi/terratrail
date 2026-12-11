@@ -8,10 +8,15 @@
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.terratrail.app",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "UIFileSharingEnabled": false,
+        "LSSupportsOpeningDocumentsInPlace": false
+      }
     },
     "android": {
       "package": "com.terratrail.app",
+      "blockedPermissions": ["android.permission.READ_EXTERNAL_STORAGE"],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -34,6 +39,14 @@
         "expo-secure-store",
         {
           "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow TerraTrail to take a photo for your travel journal.",
+          "photosPermission": "Allow TerraTrail to choose a photo for your travel journal.",
+          "microphonePermission": false
         }
       ]
     ]

@@ -47,6 +47,8 @@ While signed in, save a country using its bookmark on Home. Open it from Favouri
 
 Favourites and notes are stored per account in unencrypted AsyncStorage on this device. Session tokens are stored separately in SecureStore.
 
+For a saved country, open Details and choose **Take photo** or **Choose from gallery**. Camera access is optional, and the image picker can access the photo you select without requesting the whole gallery. A selected image becomes a local draft you can preview, replace, or discard. This version discards the draft when you leave Details. If Android restarts the app while the picker is open, reopen the country and choose the photo again.
+
 ## Country data
 
 TerraTrail uses the free, no-key countries.dev API. Home fetches the country list through RTK Query, and Country Details sends a separate request using the country's ISO alpha-2 code. TerraTrail prefers the provider's HTTPS PNG flag and uses its SVG link when a PNG is unavailable. Those links can point to sources such as FlagCDN or Wikimedia Commons. [countries.dev documentation](https://countries.dev/docs)

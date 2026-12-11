@@ -10,6 +10,7 @@ import { lightTheme } from '../../shared/theme/lightTheme';
 import { FavouriteButton } from '../favourites/FavouriteButton';
 import { FavouritesStatus } from '../favourites/FavouritesStatus';
 import { selectFavouriteEntry } from '../favourites/favouritesSlice';
+import { JournalPhoto } from '../journal/JournalPhoto';
 import { PersonalNote } from '../journal/PersonalNote';
 import { CountryFlag } from './CountryFlag';
 import { normalizeCountryCode } from './countryMapper';
@@ -92,6 +93,7 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
             />
           ) : null}
           <PersonalNote key={code} countryCode={code} />
+          <JournalPhoto countryCode={code} />
           <View style={styles.facts}>
             {countryFacts(summary, country).map(([label, value]) => value ? (
               <View key={label} style={styles.fact}>

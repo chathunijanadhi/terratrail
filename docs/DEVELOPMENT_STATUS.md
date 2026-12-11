@@ -319,7 +319,7 @@ Status: Committed together as `a98ef3f`.
 
 ## Milestones 32–36 — Build the Favourites tab and personal notes
 
-Status: Awaiting student review as one commit.
+Status: Committed together as `95a1a35`.
 
 - [x] Milestone 32. Show saved country cards, a count, an empty state, note indicators, and separate detail and remove actions on the Favourites tab.
 - [x] Milestone 33. Confirm removal when a favourite holds journal data. Cancelling preserves the record, and a failed storage write restores the favourite and its journal. The storage tests cover rehydration and account isolation.
@@ -334,4 +334,23 @@ Status: Awaiting student review as one commit.
 - `npx expo export --platform android --platform ios --output-dir dist/milestones-32-36` produced both Hermes bundles.
 - Tests exercised restart behavior using mocked native storage. Physical-device restart, keyboard behavior, and offline rendering remain unverified.
 
-Proposed next milestone after student review: Milestone 37, add the journal photo action interface.
+## Milestones 37–41 — Add photo controls, capture, and private draft storage
+
+Status: Awaiting student review as one commit.
+
+- [x] Milestone 37. Show camera, gallery, preview, replacement and discard actions for favourites.
+- [x] Milestone 38. Request camera access at the point of use. Offer Settings after permanent denial and use the gallery's selected-image grant without requesting broad access. On Android versions before 10, Expo ImagePicker can also request legacy write access when opening the camera.
+- [x] Milestone 39. Select a single image from the gallery. Cancellation or failure preserves the current draft.
+- [x] Milestone 40. Capture one still image and show actionable feedback if the camera cannot open or access is denied.
+- [x] Milestone 41. Normalize images to JPEG with a 1,600-pixel maximum edge and a 3 MiB limit. Verify readable files in an app-private per-account document directory. Leaving Details discards the draft, and the first preparation for that account after relaunch sweeps abandoned generated drafts.
+
+### Verification
+
+- `npm test` passed all 98 tests in 14 suites. New tests cover permission denial, Settings, gallery and camera results, cancellation, replacement, file verification and cleanup, and late picker results after sign-out.
+- `npm run lint`, `npm run typecheck`, `npx expo install --check`, and `git diff --check` passed. Expo Doctor passed all 20 checks.
+- Expo config introspection confirmed the camera and photo usage descriptions, removal of microphone and broad Android photo-read permissions, and disabled iOS document sharing.
+- `npx expo export --platform android --platform ios --output-dir dist/milestones-37-41` produced both Hermes bundles.
+- npm reported 22 moderate audit findings, the same count as Milestone 31, and an optional watcher install-script warning.
+- Native picker behavior and actual photo file writes remain unverified on a device. If Android restarts the activity during the picker, reopen Details and choose the photo again. Saving the relative filename in the journal is Milestone 42.
+
+Proposed next milestone after student review: Milestone 42, connect photo attachment persistence.
