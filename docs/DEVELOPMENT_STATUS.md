@@ -421,3 +421,11 @@ Status: Code and automated checks committed as `57b09c2`. Milestone 51 device ex
 - `npm test` passed 114 tests in 15 suites, including verification that filling demo credentials does not start a network request. Lint and strict TypeScript passed.
 - The Expo export to `dist/ui-refresh` produced Android and iOS Hermes bundles with the bundled coastline asset.
 - Updated device screenshots are pending.
+
+## Browser session storage fix
+
+- The initial session check called `SecureStore.getItemAsync` on web. The browser has no native SecureStore read method, so the storage wrapper reported “Could not read the saved session” and session bootstrap kept the login navigator hidden.
+- Expo selects an in-memory token backend on web and the existing device-only SecureStore backend on Android and iOS. Both use the same token validation, operation queue, and DummyJSON sign-in and sign-out flow. A full browser reload clears the in-memory session. Browser authentication never writes tokens to AsyncStorage or localStorage.
+- For browser development, run `npx expo start --web`. Sign in with the demo account, open Home and Profile, sign out, then sign in again and refresh the page. Refresh should return to Login. Android and iOS remain the primary targets.
+- All 120 tests in 16 suites, lint, and TypeScript passed. Tests use the web backend to exercise startup, validation, reload, sign-in, navigation and sign-out. Authentication requests are mocked in Jest.
+- Expo web export succeeded, the development server returned HTTP 200, and DummyJSON accepted a CORS preflight for the Login POST from localhost. Interactive browser testing remains pending because browser automation was unavailable.

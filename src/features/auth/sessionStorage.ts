@@ -1,11 +1,5 @@
-import * as SecureStore from 'expo-secure-store';
-
 import { sessionTokensSchema, type SessionTokens } from './schemas';
-
-const sessionKey = 'terratrail.auth.tokens.v1';
-const storageOptions: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-};
+import { sessionStorageBackend } from './sessionStorageBackend';
 
 const messages = {
   'invalid-tokens': 'The session tokens are incomplete.',
@@ -27,7 +21,7 @@ export class SessionStorageError extends Error {
   }
 }
 
-// Run native operations in call order so a clear cannot be overtaken by an earlier save.
+// Run storage operations in call order so a clear cannot be overtaken by an earlier save.
 let pendingStorage: Promise<void> = Promise.resolve();
 
 function runStorage<T>(code: StorageFailure, operation: () => Promise<T>): Promise<T> {
@@ -48,14 +42,12 @@ export async function saveSessionTokens(tokens: SessionTokens): Promise<void> {
     throw new SessionStorageError('invalid-tokens');
   }
   await runStorage('write-failed', () =>
-    SecureStore.setItemAsync(sessionKey, JSON.stringify(result.data), storageOptions),
+    sessionStorageBackend.write(JSON.stringify(result.data)),
   );
 }
 
 export async function readSessionTokens(): Promise<SessionTokens | null> {
-  const value = await runStorage('read-failed', () =>
-    SecureStore.getItemAsync(sessionKey, storageOptions),
-  );
+  const value = await runStorage('read-failed', sessionStorageBackend.read);
   if (value === null) {
     return null;
   }
@@ -74,7 +66,5 @@ export async function readSessionTokens(): Promise<SessionTokens | null> {
 }
 
 export function clearSessionTokens(): Promise<void> {
-  return runStorage('clear-failed', () =>
-    SecureStore.deleteItemAsync(sessionKey, storageOptions),
-  );
+  return runStorage('clear-failed', sessionStorageBackend.clear);
 }
