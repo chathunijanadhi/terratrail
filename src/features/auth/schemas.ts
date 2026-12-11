@@ -35,3 +35,10 @@ export const registerSchema = z
 
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;
+
+const nonBlankToken = z.string().refine((value) => value.trim().length > 0);
+export const sessionTokensSchema = z.object({
+  accessToken: nonBlankToken,
+  refreshToken: nonBlankToken,
+});
+export type SessionTokens = z.infer<typeof sessionTokensSchema>;

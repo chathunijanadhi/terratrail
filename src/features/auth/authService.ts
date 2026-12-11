@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { LoginValues, RegisterValues } from './schemas';
+import { sessionTokensSchema, type LoginValues, type RegisterValues } from './schemas';
 
 const baseUrl = 'https://dummyjson.com';
 const timeoutMs = 10_000;
@@ -34,10 +34,7 @@ const profileSchema = z.object({
   lastName: nonBlank,
   email: z.email(),
 });
-const loginResponseSchema = profileSchema.extend({
-  accessToken: nonBlank,
-  refreshToken: nonBlank,
-});
+const loginResponseSchema = profileSchema.extend(sessionTokensSchema.shape);
 const registrationResponseSchema = z.object({ id: userId });
 
 export type AuthProfile = z.infer<typeof profileSchema>;

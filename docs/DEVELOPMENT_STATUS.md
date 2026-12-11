@@ -174,7 +174,7 @@ Status: Committed as `fb09302`.
 
 ## Milestone 13 — Implement authentication state
 
-Status: Awaiting student review.
+Status: Committed as `0c0718a`.
 
 - [x] Add a Redux auth slice with signed-out, signing-in, and signed-in states and typed selectors for status and profile.
 - [x] Whitelist profile fields when constructing the success action so extra fields such as passwords and tokens are excluded before dispatch.
@@ -186,4 +186,20 @@ Status: Awaiting student review.
 - `npm run lint`, `npm run typecheck`, and `git diff --check` passed.
 - The new state is available in the store. The Login flow and navigation still use their existing behavior pending the secure session milestones.
 
-Proposed next milestone after student review: Milestone 14, add secure session storage.
+## Milestone 14 — Add secure session storage
+
+Status: Awaiting student review.
+
+- [x] Save, read, and clear both tokens as a single versioned Expo SecureStore entry. The iOS entry is device-only and accessible while unlocked.
+- [x] Validate the pair using the same schema as the Login response. Report missing entries, invalid saved data, and native failures distinctly.
+- [x] Run storage operations in call order. Keep Expo's Android backup exclusions and disable the Face ID permission prompt.
+
+### Verification
+
+- `npm test` passed all 47 tests in seven suites, including seven mocked SecureStore cases.
+- `npm run lint`, `npm run typecheck`, `npx expo install --check`, and `git diff --check` passed. Expo Doctor passed all 20 checks.
+- Expo config introspection confirmed the Android backup rule references and the absence of an iOS Face ID permission description.
+- npm reported 22 moderate audit findings, the same count as Milestone 08, and an optional watcher install-script warning.
+- The app will call this service when Login is connected. Native storage and restart persistence remain unverified.
+
+Proposed next milestone after student review: Milestone 15, connect Login and secure session flow.
