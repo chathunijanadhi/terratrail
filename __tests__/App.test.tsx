@@ -6,12 +6,15 @@ import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import App from '../App';
-import { closePreview, store } from '../src/app/store';
+import { developmentPreviewEnabled } from '../src/app/developmentPreview';
+import { closePreview, openPreview, store } from '../src/app/store';
 import { sessionCleared } from '../src/features/auth/authSlice';
 import { readDemoEnvironment } from '../src/features/auth/demoEnvironment';
 import { countriesApi } from '../src/features/countries/countriesApi';
 import { CountryDetailsScreen } from '../src/features/countries/CountryDetailsScreen';
 import { readFavourites, writeFavourites } from '../src/features/favourites/favouritesStorage';
+
+jest.mock('../src/app/developmentPreview', () => ({ developmentPreviewEnabled: jest.fn(() => true) }));
 
 jest.mock('../src/features/auth/demoEnvironment', () => ({
   readDemoEnvironment: jest.fn(() => ({})),
@@ -82,6 +85,7 @@ beforeEach(async () => {
   store.dispatch(sessionCleared());
   await AsyncStorage.clear();
   jest.clearAllMocks();
+  jest.mocked(developmentPreviewEnabled).mockReturnValue(true);
   jest.mocked(readDemoEnvironment).mockReturnValue({ username: undefined, password: undefined });
   jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
@@ -414,14 +418,17 @@ test('combines accent-insensitive search with region filters and can clear both'
   await user.press(screen.getByRole('button', { name: 'Preview main tabs' }));
   const search = await screen.findByLabelText('Search countries');
   await fireEvent.changeText(search, 'COTE');
+  expect(screen.getByText('1 country')).toBeOnTheScreen();
   expect(screen.getByText('Côte d’Ivoire')).toBeOnTheScreen();
   expect(screen.queryByText('Sri Lanka')).toBeNull();
 
   await user.press(screen.getByRole('button', { name: 'Asia' }));
   expect(screen.getByText('No matching countries')).toBeOnTheScreen();
+  expect(screen.getByText('0 countries')).toBeOnTheScreen();
   await user.press(screen.getByRole('button', { name: 'Clear filters' }));
   expect(screen.getByText('Sri Lanka')).toBeOnTheScreen();
   expect(screen.getByText('Côte d’Ivoire')).toBeOnTheScreen();
+  expect(screen.getByText('2 countries')).toBeOnTheScreen();
   expect(jest.mocked(fetch)).toHaveBeenCalledTimes(1);
 });
 
@@ -548,6 +555,16 @@ test('saves from Home without opening Details and can remove the same favourite 
   );
 });
 
+test('keeps the signed-out navigator locked without explicit development preview', async () => {
+  jest.mocked(developmentPreviewEnabled).mockReturnValue(false);
+  store.dispatch(openPreview());
+  await render(<App />);
+
+  expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Preview main tabs' })).toBeNull();
+  expect(screen.queryByLabelText('Home')).toBeNull();
+});
+
 test('switches to Favourites and exits the preview from Profile', async () => {
   const user = userEvent.setup();
   await render(<App />);
@@ -578,7 +595,9 @@ test('opens a saved country snapshot and allows editing its note when detail loa
   await user.press(await screen.findByLabelText('Favourites'));
   expect(await screen.findByText('1 saved')).toBeOnTheScreen();
   expect(screen.getByText('Note saved')).toBeOnTheScreen();
-  await user.press(await screen.findByRole('button', { name: /^Sri Lanka,/ }));
+  expect(screen.getByText(original)).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Open journal for Sri Lanka' }));
+  expect(await screen.findByRole('header', { name: 'My travel journal' })).toBeOnTheScreen();
   expect(await screen.findByText('This country could not be found.')).toBeOnTheScreen();
   expect(screen.getByText('Saved country snapshot')).toBeOnTheScreen();
   expect(screen.getByText(original)).toBeOnTheScreen();

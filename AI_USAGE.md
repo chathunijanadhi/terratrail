@@ -6,6 +6,8 @@ OpenAI Codex inspected the TerraTrail repository, implemented requested mileston
 
 OpenAI's built-in image generation tool created the fictional tropical coastline used as decorative artwork on Home and Login. It is stored in [the app assets](assets/coastal-hero.jpg).
 
+The same built-in tool generated the [AtlasKeeps icon](assets/atlaskeeps-icon.png). Prompt: “Square full-bleed 1024 app icon for AtlasKeeps, a premium country discovery and travel journal. Uniform very dark midnight indigo (#182344) background extends to all corners, with a central minimalist ivory open atlas shaped as a horizon map, one softly luminous mint-teal (#64E4CB) compass needle above and a small coral-orange (#FFAD92) bookmark integrated into lower-right page. Clean bold geometric vector-like flat shapes, sharply readable at 32 pixels, centered glyph occupies about 60 percent of tile with generous safe margins, subtle dimensional lighting only within the mark, no words or initials, no gradients on the background, no borders, no rounded tile drawn into the image.” The resulting artwork was resized for the launcher and padded for the [Android adaptive foreground](assets/atlaskeeps-adaptive.png).
+
 The student provided the initial repository and README, selected which milestones to implement, and retained control over review, testing, staging, commits and pushes. Codex ran the automated checks recorded in [development status](docs/DEVELOPMENT_STATUS.md). The student’s own device verification and approval of this record are pending.
 
 ## Student correction applied during development

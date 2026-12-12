@@ -1,9 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
+import { Image } from 'expo-image';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback } from 'react';
-import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { FlatList, Platform, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { closePreview } from '../../app/store';
@@ -12,8 +13,10 @@ import { EmptyState } from '../../shared/components/FeedbackStates';
 import { Button } from '../../shared/components/Button';
 import { Screen } from '../../shared/components/Screen';
 import { lightTheme } from '../../shared/theme/lightTheme';
-import { selectAuthStatus } from '../auth/authSlice';
+import { useScreenGutter } from '../../shared/theme/useScreenGutter';
+import { selectAuthProfile, selectAuthStatus } from '../auth/authSlice';
 import { CountryCard } from '../countries/CountryCard';
+import { getSavedJournalPhotoUri } from '../journal/photoStorage';
 import { FavouritesStatus } from './FavouritesStatus';
 import { selectFavouriteEntries, selectFavouritesStatus } from './favouritesSlice';
 import type { FavouriteEntry } from './types';
@@ -28,18 +31,40 @@ function Separator() {
 }
 
 export function FavouritesScreen({ navigation }: FavouritesProps) {
+  const gutter = useScreenGutter();
+  const ownerId = useAppSelector(selectAuthProfile)?.id;
   const openCountry = useCallback((countryCode: string) => {
     navigation.navigate('CountryDetails', { countryCode });
   }, [navigation]);
-  const renderFavourite = useCallback<ListRenderItem<FavouriteEntry>>(({ item }) => (
-    <CountryCard
-      country={item.country}
-      onPress={openCountry}
-      showFavouriteAction
-      noteSaved={Boolean(item.note)}
-      photoSaved={Boolean(item.photoFilename)}
-    />
-  ), [openCountry]);
+  const renderFavourite = useCallback<ListRenderItem<FavouriteEntry>>(({ item }) => {
+    const thumbnail = Platform.OS !== 'web' && ownerId && item.photoFilename
+      ? getSavedJournalPhotoUri(ownerId, item.photoFilename)
+      : null;
+    return (
+      <View style={styles.entry}>
+        <CountryCard
+          country={item.country}
+          onPress={openCountry}
+          showFavouriteAction
+          noteSaved={Boolean(item.note)}
+          photoSaved={Boolean(item.photoFilename)}
+        />
+        <View style={styles.journalPreview}>
+          <View style={styles.previewRow}>
+            {thumbnail ? <Image source={{ uri: thumbnail }} cachePolicy="none" contentFit="cover" style={styles.thumbnail} accessible={false} /> : null}
+            <Text numberOfLines={2} style={styles.previewText}>
+              {item.note || (item.photoFilename ? 'Travel photo saved' : 'No journal entries yet')}
+            </Text>
+          </View>
+          <Button
+            label={`Open journal for ${item.country.name}`}
+            variant="secondary"
+            onPress={() => navigation.navigate('CountryDetails', { countryCode: item.country.code, section: 'journal' })}
+          />
+        </View>
+      </View>
+    );
+  }, [navigation, openCountry, ownerId]);
   const entries = useAppSelector(selectFavouriteEntries);
   const dispatch = useAppDispatch();
   const signedIn = useAppSelector(selectAuthStatus) === 'signed-in';
@@ -52,7 +77,7 @@ export function FavouritesScreen({ navigation }: FavouritesProps) {
         keyExtractor={(entry) => entry.country.code}
         renderItem={renderFavourite}
         ItemSeparatorComponent={Separator}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { padding: gutter }]}
         style={styles.list}
         ListHeaderComponent={(
           <View style={styles.header}>
@@ -82,11 +107,16 @@ export function FavouritesScreen({ navigation }: FavouritesProps) {
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   list: { width: '100%', maxWidth: 680, alignSelf: 'center' },
-  content: { flexGrow: 1, padding: lightTheme.spacing.lg },
+  content: { flexGrow: 1 },
   header: { gap: lightTheme.spacing.sm, marginBottom: lightTheme.spacing.lg },
   banner: { padding: lightTheme.spacing.xl, gap: lightTheme.spacing.sm, borderRadius: lightTheme.radii.lg, backgroundColor: lightTheme.colors.aqua },
   empty: { gap: lightTheme.spacing.sm },
   title: { ...lightTheme.typography.display, color: lightTheme.colors.primary },
   count: { ...lightTheme.typography.body, color: lightTheme.colors.muted },
   separator: { height: lightTheme.spacing.sm },
+  entry: { backgroundColor: lightTheme.colors.surface, borderRadius: lightTheme.radii.md, ...lightTheme.elevation.low },
+  journalPreview: { gap: lightTheme.spacing.sm, padding: lightTheme.spacing.md },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.md },
+  previewText: { ...lightTheme.typography.supporting, color: lightTheme.colors.muted, flex: 1 },
+  thumbnail: { width: 40, height: 40, borderRadius: lightTheme.radii.sm, backgroundColor: lightTheme.colors.background },
 });

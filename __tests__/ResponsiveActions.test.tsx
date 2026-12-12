@@ -1,11 +1,22 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, renderHook, screen } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 
 import { Button } from '../src/shared/components/Button';
 import { ResponsiveActions } from '../src/shared/components/ResponsiveActions';
+import { useScreenGutter } from '../src/shared/theme/useScreenGutter';
 
 afterEach(() => {
   jest.restoreAllMocks();
+});
+
+test.each([
+  [320, 1, 12],
+  [390, 1, 16],
+  [390, 2, 12],
+])('sets the screen gutter at width %i and font scale %i', async (width, fontScale, gutter) => {
+  jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 600, fontScale, scale: 2 });
+  const { result } = await renderHook(useScreenGutter);
+  expect(result.current).toBe(gutter);
 });
 
 test.each([

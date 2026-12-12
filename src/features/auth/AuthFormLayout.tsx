@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Screen } from '../../shared/components/Screen';
-import { lightTheme } from '../../shared/theme/lightTheme';
+import { useScreenGutter } from '../../shared/theme/useScreenGutter';
 
 type AuthFormLayoutProps = {
   children: ReactNode;
@@ -11,11 +11,13 @@ type AuthFormLayoutProps = {
 };
 
 export function AuthFormLayout({ children, centered, edges }: AuthFormLayoutProps) {
+  const gutter = useScreenGutter();
+  const { height, fontScale } = useWindowDimensions();
   return (
     <Screen edges={edges} style={styles.screen}>
       <ScrollView
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        contentContainerStyle={[styles.scrollContent, centered && styles.centered]}
+        contentContainerStyle={[styles.scrollContent, { padding: gutter }, centered && height / Math.max(1, fontScale) >= 740 && styles.centered]}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
       >
@@ -29,7 +31,6 @@ const styles = StyleSheet.create({
   screen: { padding: 0 },
   scrollContent: {
     flexGrow: 1,
-    padding: lightTheme.spacing.xl,
   },
   centered: { justifyContent: 'center' },
   content: {

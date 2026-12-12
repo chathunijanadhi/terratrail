@@ -11,7 +11,7 @@ export function TravelHero({ children, compact = false }: PropsWithChildren<{ co
     <View style={[styles.hero, compact && styles.compact]}>
       <Image source={landscape} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
       <View style={styles.shade} pointerEvents="none" />
-      {children}
+      {children ? <View style={styles.content}>{children}</View> : null}
     </View>
   );
 }
@@ -22,10 +22,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: lightTheme.colors.primary,
     padding: lightTheme.spacing.xl,
-    minHeight: 228,
+    minHeight: 144,
     justifyContent: 'flex-end',
     gap: lightTheme.spacing.sm,
   },
-  compact: { minHeight: 175 },
-  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(5,39,44,0.59)' },
+  compact: { minHeight: 112, padding: lightTheme.spacing.lg },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(16,24,52,0.66)' },
+  content: { position: 'relative', zIndex: 1, gap: lightTheme.spacing.xs },
 });

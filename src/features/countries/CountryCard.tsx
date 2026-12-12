@@ -72,13 +72,11 @@ const styles = StyleSheet.create({
     gap: lightTheme.spacing.xs,
   },
   name: {
-    ...lightTheme.typography.body,
-    fontWeight: lightTheme.typography.label.fontWeight,
+    ...lightTheme.typography.cardTitle,
     color: lightTheme.colors.primary,
   },
   details: {
-    fontSize: lightTheme.typography.label.fontSize,
-    lineHeight: lightTheme.typography.label.lineHeight,
+    ...lightTheme.typography.supporting,
     color: lightTheme.colors.muted,
   },
   note: { ...lightTheme.typography.label, color: lightTheme.colors.accent },

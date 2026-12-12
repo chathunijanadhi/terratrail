@@ -1,12 +1,14 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, type ComponentRef } from 'react';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../navigation/types';
 import { ErrorState, LoadingState } from '../../shared/components/FeedbackStates';
 import { Screen } from '../../shared/components/Screen';
 import { lightTheme } from '../../shared/theme/lightTheme';
+import { useScreenGutter } from '../../shared/theme/useScreenGutter';
 import { FavouriteButton } from '../favourites/FavouriteButton';
 import { FavouritesStatus } from '../favourites/FavouritesStatus';
 import { selectFavouriteEntry } from '../favourites/favouritesSlice';
@@ -43,6 +45,9 @@ function countryFacts(summary: CountrySummary, country?: CountryDetail): [string
 type CountryDetailsProps = Pick<NativeStackScreenProps<RootStackParamList, 'CountryDetails'>, 'route'>;
 
 export function CountryDetailsScreen({ route }: CountryDetailsProps) {
+  const gutter = useScreenGutter();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const openedJournal = useRef<string>(undefined);
   const code = normalizeCountryCode(route.params?.countryCode);
   const savedCountry = useAppSelector((state) => code ? selectFavouriteEntry(state, code)?.country : undefined);
   const { currentData: country, isError, isFetching, error, refetch } = useGetCountryByCodeQuery(code ?? skipToken);
@@ -56,6 +61,13 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
   function refresh() {
     if (code && !isFetching) {
       void refetch();
+    }
+  }
+
+  function revealJournal({ nativeEvent }: LayoutChangeEvent) {
+    if (route.params?.section === 'journal' && openedJournal.current !== route.key && scroll.current) {
+      openedJournal.current = route.key;
+      scroll.current.scrollTo({ y: nativeEvent.layout.y, animated: false });
     }
   }
 
@@ -78,10 +90,11 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
   return (
     <Screen edges={detailEdges} style={styles.screen}>
       <ScrollView
+        ref={scroll}
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{ padding: gutter }}
         refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refresh} />}
       >
         <View style={styles.content}>
@@ -101,8 +114,11 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
               onRetry={refresh}
             />
           ) : null}
-          <PersonalNote key={code} countryCode={code} />
-          <JournalPhoto countryCode={code} />
+          <View onLayout={revealJournal} style={styles.journal} testID="travel-journal">
+            <Text accessibilityRole="header" style={styles.sectionTitle}>My travel journal</Text>
+            <PersonalNote key={code} countryCode={code} />
+            <JournalPhoto countryCode={code} />
+          </View>
           <View style={styles.facts}>
             {countryFacts(summary, country).map(([label, value]) => value ? (
               <View key={label} style={styles.fact}>
@@ -120,12 +136,13 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
 const styles = StyleSheet.create({
   centered: { justifyContent: 'center' },
   screen: { padding: 0 },
-  scrollContent: { padding: lightTheme.spacing.lg },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: lightTheme.spacing.md },
   hero: { backgroundColor: lightTheme.colors.primary, borderRadius: lightTheme.radii.lg, padding: lightTheme.spacing.xl, gap: lightTheme.spacing.sm },
   flag: { width: 92, maxWidth: '100%', borderRadius: lightTheme.radii.sm, overflow: 'hidden' },
   title: { ...lightTheme.typography.display, color: lightTheme.colors.surface },
-  heroLabel: { ...lightTheme.typography.label, color: lightTheme.colors.amber },
+  heroLabel: { ...lightTheme.typography.label, color: lightTheme.colors.coral },
+  journal: { gap: lightTheme.spacing.sm },
+  sectionTitle: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },
   facts: {
     gap: lightTheme.spacing.md,
     padding: lightTheme.spacing.lg,

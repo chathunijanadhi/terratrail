@@ -43,7 +43,7 @@ export function FavouriteButton({ country, compact = false }: { country: Country
       disabled={disabled}
       onPress={changeFavourite}
       style={({ pressed }) => [
-        styles.button, compact && styles.compact, (selected || pressed) && styles.selected,
+        styles.button, compact && styles.compact, selected && styles.selected, pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
@@ -75,7 +75,8 @@ const styles = StyleSheet.create({
     backgroundColor: lightTheme.colors.surface,
   },
   compact: { alignSelf: 'center', marginRight: lightTheme.spacing.sm },
-  selected: { backgroundColor: lightTheme.colors.border },
+  selected: { backgroundColor: lightTheme.colors.aqua },
+  pressed: { backgroundColor: lightTheme.interaction.pressedSurface },
   disabled: { opacity: 0.55 },
   label: { ...lightTheme.typography.label, color: lightTheme.colors.primary, flexShrink: 1 },
 });

@@ -19,7 +19,7 @@ export function Button({ label, onPress, disabled = false, variant = 'primary' }
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.secondary,
-        pressed && styles.pressed,
+        pressed && (variant === 'secondary' ? styles.secondaryPressed : styles.pressed),
         disabled && styles.disabled,
       ]}
     >
@@ -30,8 +30,8 @@ export function Button({ label, onPress, disabled = false, variant = 'primary' }
 
 const styles = StyleSheet.create({
   button: {
-    minWidth: 48,
-    minHeight: 48,
+    minWidth: lightTheme.sizes.touchTarget,
+    minHeight: lightTheme.sizes.touchTarget,
     maxWidth: '100%',
     alignItems: 'center',
     justifyContent: 'center',
@@ -39,17 +39,20 @@ const styles = StyleSheet.create({
     paddingVertical: lightTheme.spacing.sm,
     borderRadius: lightTheme.radii.sm,
     backgroundColor: lightTheme.colors.primary,
+    borderWidth: 1,
+    borderColor: lightTheme.colors.primary,
   },
   pressed: {
-    opacity: 0.78,
+    backgroundColor: lightTheme.interaction.pressedPrimary,
   },
   secondary: {
-    backgroundColor: lightTheme.colors.aqua,
-    borderWidth: 1,
-    borderColor: lightTheme.colors.border,
+    backgroundColor: lightTheme.colors.surface,
+    borderColor: lightTheme.colors.controlBorder,
   },
+  secondaryPressed: { backgroundColor: lightTheme.interaction.pressedSurface },
   disabled: {
-    backgroundColor: lightTheme.colors.border,
+    backgroundColor: lightTheme.interaction.disabledSurface,
+    borderColor: lightTheme.colors.border,
   },
   label: {
     ...lightTheme.typography.label,
@@ -58,7 +61,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   disabledLabel: {
-    color: lightTheme.colors.muted,
+    color: lightTheme.interaction.disabledText,
   },
   secondaryLabel: { color: lightTheme.colors.primary },
 });

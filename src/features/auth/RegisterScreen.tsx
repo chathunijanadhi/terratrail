@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     color: lightTheme.colors.muted,
     backgroundColor: lightTheme.colors.aqua,
     borderRadius: lightTheme.radii.md,
-    padding: lightTheme.spacing.lg,
+    padding: lightTheme.spacing.md,
   },
   hint: {
     ...lightTheme.typography.label,

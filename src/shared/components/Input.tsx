@@ -1,4 +1,4 @@
-import { useState, type ComponentPropsWithRef } from 'react';
+import { useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { lightTheme } from '../theme/lightTheme';
@@ -6,11 +6,13 @@ import { lightTheme } from '../theme/lightTheme';
 type InputProps = ComponentPropsWithRef<typeof TextInput> & {
   label: string;
   error?: string;
+  accessory?: ReactNode;
 };
 
 export function Input({
   label,
   error,
+  accessory,
   editable = true,
   readOnly,
   accessibilityLabel = label,
@@ -29,29 +31,31 @@ export function Input({
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
-        {...inputProps}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={hint}
-        accessibilityState={{ ...accessibilityState, disabled: !isEditable }}
-        editable={isEditable}
-        placeholderTextColor={placeholderTextColor}
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
-        style={[
-          styles.input,
-          style,
-          !isEditable && styles.disabled,
-          focused && isEditable && styles.focused,
-          error ? styles.invalid : undefined,
-        ]}
-      />
+      <View style={[
+        styles.field,
+        !isEditable && styles.disabled,
+        focused && isEditable && styles.focused,
+        error && styles.invalid,
+      ]}>
+        <TextInput
+          {...inputProps}
+          accessibilityLabel={accessibilityLabel}
+          accessibilityHint={hint}
+          accessibilityState={{ ...accessibilityState, disabled: !isEditable }}
+          editable={isEditable}
+          placeholderTextColor={placeholderTextColor}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          style={[styles.input, style, !isEditable && styles.disabledText]}
+        />
+        {accessory}
+      </View>
       <View accessibilityLiveRegion="polite">
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </View>
@@ -65,23 +69,31 @@ const styles = StyleSheet.create({
     color: lightTheme.colors.text,
     marginBottom: lightTheme.spacing.xs,
   },
-  input: {
-    ...lightTheme.typography.body,
-    minHeight: 48,
-    paddingHorizontal: lightTheme.spacing.md,
-    paddingVertical: lightTheme.spacing.sm,
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
-    borderColor: lightTheme.colors.muted,
+    borderColor: lightTheme.colors.controlBorder,
     borderRadius: lightTheme.radii.sm,
     backgroundColor: lightTheme.colors.surface,
+  },
+  input: {
+    ...lightTheme.typography.body,
+    flex: 1,
+    minWidth: 0,
+    minHeight: lightTheme.sizes.touchTarget,
+    paddingHorizontal: lightTheme.spacing.md,
+    paddingVertical: lightTheme.spacing.sm,
     color: lightTheme.colors.text,
   },
   focused: {
     borderColor: lightTheme.colors.accent,
   },
   disabled: {
-    backgroundColor: lightTheme.colors.background,
-    color: lightTheme.colors.muted,
+    backgroundColor: lightTheme.interaction.disabledSurface,
+  },
+  disabledText: {
+    color: lightTheme.interaction.disabledText,
   },
   invalid: {
     borderColor: lightTheme.colors.error,

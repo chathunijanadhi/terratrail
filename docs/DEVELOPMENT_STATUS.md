@@ -429,3 +429,54 @@ Status: Code and automated checks committed as `57b09c2`. Milestone 51 device ex
 - For browser development, run `npx expo start --web`. Sign in with the demo account, open Home and Profile, sign out, then sign in again and refresh the page. Refresh should return to Login. Android and iOS remain the primary targets.
 - All 120 tests in 16 suites, lint, and TypeScript passed. Tests use the web backend to exercise startup, validation, reload, sign-in, navigation and sign-out. Authentication requests are mocked in Jest.
 - Expo web export succeeded, the development server returned HTTP 200, and DummyJSON accepted a CORS preflight for the Login POST from localhost. Interactive browser testing remains pending because browser automation was unavailable.
+
+## AtlasKeeps visual identity
+
+- Renamed the displayed app to AtlasKeeps and applied the atlas-and-compass artwork to the launcher, Android adaptive icon, splash screen, browser favicon and Login.
+- Reused the logo palette for indigo text and action surfaces, mint selection states, and coral accents. Shared buttons use translucent surfaces or an inset highlight to give a glass finish on web and mobile.
+- The bottom tabs keep their labels and use a mint active indicator, safe-area spacing and extra height for large text. Forms and scrollable screens use smaller gutters on narrow or large-text layouts. The password toggle sits inside the field, and the Home banner leaves more room for country results.
+- The Expo slug, Android and iOS application identifiers, and saved-data keys retain their existing values to preserve app and data continuity.
+- All 123 Jest tests across 16 suites passed, including gutter checks at 320 and 390 logical pixels and with enlarged text. ESLint, the TypeScript source check, and `git diff --check` passed. Expo exported Android, iOS and web JavaScript bundles and generated the browser favicon. Physical-device layout and launcher checks remain pending.
+
+## Discovery and journal interactions
+
+- Adapted the supplied report's first-use guide, collection previews and account summary for AtlasKeeps. The optional Home guide connects to search and Favourites. Saved countries show a short journal preview and a shortcut to their journal. Profile counts countries, notes and photos from the current account's loaded entries.
+- The Login form uses a layered surface with AtlasKeeps' glass styling. The supplied report's images and screen artwork were used for reference only.
+- All 124 tests passed across 17 suites. The guide flow, journal shortcut, TypeScript source check, lint, and Expo web export passed. Visual review on a physical phone remains pending.
+
+## Advanced UI audit
+
+| Milestone | Existing implementation and remaining work |
+| --- | --- |
+| A01 | Shared palette, type, controls and responsive spacing were in place. The refinement below completes the A01 code changes. |
+| A02 | AtlasKeeps already has an icon, splash artwork and a displayed name. Branded session loading and recovery screens and a reduced-motion entrance remain. |
+| A03 | Shared coastal artwork and cached country flags exist. The real-destination registry, credits and optimized destination imagery remain. |
+| A04–A05 | Scrollable authentication forms, DummyJSON, validation, demo fill and a Login password toggle exist. Immersive layouts, registration suggestions and the remaining form refinements are pending. |
+| A06–A07 | Search, region filters, country cards, retry and independent details requests work. Verified featured destinations and the richer facts layout depend on the design and photography work. |
+| A08–A09 | Notes and photos persist locally. Details and Favourites expose the journal and saved previews. A focused editor, photo viewer and remaining discard or removal safeguards are pending. |
+| A10–A11 | Profile counts and an optional three-step guide exist. The persisted, replayable first-use flow and appearance controls remain. |
+| A12–A14 | Labeled tabs, safe areas, and automated coverage exist. Microinteractions, persistent Light/Dark/System mode, and final device accessibility and performance checks are pending. |
+
+## A01 — Premium theme and typography
+
+Status: Awaiting student review.
+
+- Refined the centralized light theme with an ivory, sage and sand canvas around AtlasKeeps' existing indigo identity. Screen headings use platform serif fonts with scalable text. Labels and body text use the existing system font.
+- Added a subtle shared background gradient with a solid ivory base. Buttons, input fields, saved-entry cards and bottom navigation use opaque surfaces. The layered authentication panel retains a translucent surface.
+- Applied visual hierarchy, consistency, readability and clear press and disabled feedback while retaining 48-unit button targets. No assets or dependencies were added.
+- All 133 tests in 18 suites passed, including nine palette contrast checks. ESLint, the TypeScript source check and `git diff --check` passed. Expo exported Android, iOS and web JavaScript bundles. Visual and screen-reader testing on a physical device is pending.
+- Next milestone after review: A02, build on the existing identity with branded session restoration and startup feedback.
+
+## R01 — TerraTrail branding and preview corrections
+
+Status: Awaiting student review.
+
+- Audited the working tree at `C:\Users\Chathuni\Desktop\terratrail`. The outstanding changes included the AtlasKeeps display name, an opt-in preview helper that Login and the root navigator did not use, and a native-only URL check in the photo picker. The active source explains those issues without requiring a stale bundle.
+- Restored TerraTrail in Expo display metadata, the launcher, splash, favicon, in-app logo and public documentation. The original TerraTrail artwork is reused.
+- Wired both Login and the root navigator to the same explicit development-only preview flag. Release builds and ordinary development sessions require sign-in. Home uses “1 country” and plural labels for all other counts.
+- Traced the Chrome photo error to Expo ImagePicker returning a `blob:` URI. The existing picker accepts native `file:` and `content:` URIs and rejects the browser selection before persistent storage. Browser Details now explains that photos are managed on Android or iOS and keeps the note workflow available. Browser Favourites skips native thumbnail lookups. A browser-compatible photo backend and the journal redesign remain R07.
+- Existing forms, search, independent country queries, saved previews and the optional guide provide foundations for R02–R10. The photographic screen layouts and verified destination image registry are still pending. Motion, accessibility and device verification remain R11–R12.
+- Chrome automation was unavailable. For visual review, start a fresh session with `npx expo start --web --clear` from this repository. In Chrome device mode at 360 × 800 and 412 × 915, check Login branding, sign in, test zero, one and multiple search results, and open a saved country's journal. Verify photo capture and restart persistence on a physical Android or iOS device.
+- All 135 tests in 18 suites, lint, TypeScript and `git diff --check` passed. A fresh Metro server started with `--clear` returned HTTP 200 for the page and web bundle, and the bundle contained the R01 branding and browser journal message.
+
+Next milestone after review: R02, immersive photographic Login.

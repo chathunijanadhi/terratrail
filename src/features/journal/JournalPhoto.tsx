@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useAppSelector, useAppStore } from '../../app/hooks';
 import { Button } from '../../shared/components/Button';
@@ -247,6 +247,14 @@ export function JournalPhoto({ countryCode }: { countryCode: string }) {
 
   if (favourites.status !== 'ready' || !entry) {
     return null;
+  }
+  if (Platform.OS === 'web') {
+    return (
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.title}>Travel photo</Text>
+        <Text style={styles.body}>Open TerraTrail on Android or iOS to view or attach your travel photo. You can still edit your note in the browser.</Text>
+      </View>
+    );
   }
   return (
     <PhotoControls

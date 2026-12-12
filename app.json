@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
+    "web": { "favicon": "./assets/icon.png" },
     "ios": {
       "bundleIdentifier": "com.terratrail.app",
       "supportsTablet": true,
@@ -26,9 +27,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
+          "image": "./assets/icon.png",
+          "imageWidth": 132,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#0F5C63"
         }
       ],
       "expo-font",

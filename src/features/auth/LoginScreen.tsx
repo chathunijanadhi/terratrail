@@ -6,9 +6,12 @@ import { Controller, useForm } from 'react-hook-form';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppSelector, useAppStore } from '../../app/hooks';
+import { developmentPreviewEnabled } from '../../app/developmentPreview';
+import { appName } from '../../shared/brand';
 import { openPreview } from '../../app/store';
 import type { AuthStackParamList } from '../../navigation/types';
 import { Button } from '../../shared/components/Button';
+import { BrandMark } from '../../shared/components/BrandMark';
 import { Input } from '../../shared/components/Input';
 import { TravelHero } from '../../shared/components/TravelHero';
 import { lightTheme } from '../../shared/theme/lightTheme';
@@ -82,8 +85,10 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
     <AuthFormLayout centered>
       <View style={styles.brand}>
         <TravelHero compact>
-          <Feather name="compass" size={28} color={lightTheme.colors.amber} accessible={false} />
-          <Text accessibilityRole="header" style={styles.title}>TerraTrail</Text>
+          <View style={styles.brandRow}>
+            <BrandMark />
+            <Text accessibilityRole="header" style={styles.title}>{appName}</Text>
+          </View>
           <Text style={styles.heroDescription}>Discover countries. Keep a travel journal.</Text>
         </TravelHero>
       </View>
@@ -132,26 +137,23 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
                 autoCorrect={false}
                 autoComplete="current-password"
                 secureTextEntry={!passwordVisible}
+                accessory={
+                  <Pressable
+                    accessibilityLabel={toggleLabel}
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => setPasswordVisible((visible) => !visible)}
+                    style={({ pressed }) => [styles.visibilityToggle, pressed && styles.pressed]}
+                  >
+                    <Feather name={passwordVisible ? 'eye-off' : 'eye'} color={lightTheme.colors.accent} size={lightTheme.sizes.icon} accessible={false} />
+                  </Pressable>
+                }
                 editable={!busy}
                 returnKeyType="go"
                 onSubmitEditing={() => { void submit(); }}
               />
             )}
           />
-          <Pressable
-            accessibilityLabel={toggleLabel}
-            accessibilityRole="button"
-            onPress={() => setPasswordVisible((visible) => !visible)}
-            style={styles.visibilityToggle}
-          >
-            <Feather
-              name={passwordVisible ? 'eye-off' : 'eye'}
-              color={lightTheme.colors.accent}
-              size={18}
-              accessible={false}
-            />
-            <Text style={styles.linkText}>{toggleLabel}</Text>
-          </Pressable>
         </View>
         {errors.root?.service?.message ? (
           <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.description}>
@@ -171,7 +173,6 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
       </View>
 
       <View style={styles.demo}>
-        <Text style={styles.demoTitle}>TerraTrail demo account</Text>
         <Button
           label="Fill demo credentials"
           variant="secondary"
@@ -195,7 +196,7 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
       >
         <Text style={styles.linkText}>Create an account</Text>
       </Pressable>
-      {__DEV__ ? (
+      {developmentPreviewEnabled() ? (
         <Pressable
           accessibilityRole="button"
           disabled={busy}
@@ -212,12 +213,14 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
 const styles = StyleSheet.create({
   brand: {
     gap: lightTheme.spacing.sm,
-    marginBottom: lightTheme.spacing.xl,
+    marginBottom: lightTheme.spacing.lg,
   },
   title: {
     ...lightTheme.typography.display,
     color: lightTheme.colors.surface,
+    flexShrink: 1,
   },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm },
   heroDescription: { ...lightTheme.typography.body, color: lightTheme.colors.surface },
   description: {
     ...lightTheme.typography.body,
@@ -225,6 +228,12 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: lightTheme.spacing.md,
+    backgroundColor: lightTheme.colors.glassSurface,
+    borderRadius: lightTheme.radii.md,
+    borderWidth: 1,
+    borderColor: lightTheme.colors.border,
+    padding: lightTheme.spacing.md,
+    ...lightTheme.elevation.low,
   },
   notice: {
     ...lightTheme.typography.body,
@@ -235,12 +244,13 @@ const styles = StyleSheet.create({
     marginBottom: lightTheme.spacing.lg,
   },
   visibilityToggle: {
-    minHeight: 48,
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
+    minHeight: lightTheme.sizes.touchTarget,
+    minWidth: lightTheme.sizes.touchTarget,
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: lightTheme.spacing.sm,
+    borderRadius: lightTheme.radii.sm,
   },
+  pressed: { backgroundColor: lightTheme.interaction.pressedSurface },
   linkText: {
     ...lightTheme.typography.label,
     color: lightTheme.colors.accent,
@@ -248,17 +258,7 @@ const styles = StyleSheet.create({
   },
   demo: {
     gap: lightTheme.spacing.sm,
-    marginTop: lightTheme.spacing.xl,
-    padding: lightTheme.spacing.lg,
-    backgroundColor: lightTheme.colors.surface,
-    borderRadius: lightTheme.radii.sm,
-    borderWidth: 1,
-    borderColor: lightTheme.colors.border,
-  },
-  demoTitle: {
-    ...lightTheme.typography.label,
-    color: lightTheme.colors.text,
-    marginBottom: lightTheme.spacing.xs,
+    marginTop: lightTheme.spacing.md,
   },
   secondaryAction: {
     minHeight: 48,

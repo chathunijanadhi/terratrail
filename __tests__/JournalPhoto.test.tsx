@@ -1,6 +1,6 @@
 import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { Provider } from 'react-redux';
 
 import { store } from '../src/app/store';
@@ -65,6 +65,16 @@ test('shows photo actions only for a signed-in account’s saved country', async
   await render(<Provider store={store}><JournalPhoto countryCode="LK" /></Provider>);
   expect(screen.queryByRole('button', { name: 'Take photo' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Choose from gallery' })).toBeNull();
+});
+
+test('explains the browser photo limitation without invoking the native picker or file lookup', async () => {
+  jest.replaceProperty(Platform, 'OS', 'web');
+  await openPhotoControls(first.filename);
+
+  expect(await screen.findByText(/You can still edit your note in the browser/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Choose another photo' })).toBeNull();
+  expect(pickJournalPhoto).not.toHaveBeenCalled();
+  expect(getSavedJournalPhotoUri).not.toHaveBeenCalled();
 });
 
 test('preserves the current draft on cancel or failure and cleans up after a successful replacement', async () => {
