@@ -1,7 +1,7 @@
 import { useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { lightTheme } from '../theme/lightTheme';
+import { themedStyles, useAppearance } from '../theme/Appearance';
 
 type InputProps = ComponentPropsWithRef<typeof TextInput> & {
   label: string;
@@ -20,12 +20,14 @@ export function Input({
   accessibilityLabel = label,
   accessibilityHint,
   accessibilityState,
-  placeholderTextColor = lightTheme.colors.muted,
+  placeholderTextColor,
   onFocus,
   onBlur,
   style,
   ...inputProps
 }: InputProps) {
+  const styles = useStyles();
+  const {theme: lightTheme} = useAppearance();
   const [focused, setFocused] = useState(false);
   const isEditable = readOnly === undefined ? editable : !readOnly;
   const hint = error ? [error, accessibilityHint].filter(Boolean).join(' ') : accessibilityHint;
@@ -46,7 +48,7 @@ export function Input({
           accessibilityHint={hint}
           accessibilityState={{ ...accessibilityState, disabled: !isEditable }}
           editable={isEditable}
-          placeholderTextColor={placeholderTextColor}
+          placeholderTextColor={placeholderTextColor ?? lightTheme.colors.muted}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);
@@ -66,7 +68,7 @@ export function Input({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   label: {
     ...lightTheme.typography.label,
     color: lightTheme.colors.text,
@@ -108,4 +110,4 @@ const styles = StyleSheet.create({
     color: lightTheme.colors.error,
     marginTop: lightTheme.spacing.xs,
   },
-});
+}));

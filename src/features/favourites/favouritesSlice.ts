@@ -13,6 +13,7 @@ type FavouritesState =
       entries: Record<string, FavouriteEntry>;
       pending: { code: string; previous: FavouriteEntry | undefined; operation: FavouriteChange['operation'] } | null;
       saveFailed: boolean;
+      feedback?: string;
     });
 
 const initialState = (): FavouritesState => ({ status: 'idle' });
@@ -54,6 +55,7 @@ const favouritesSlice = createSlice({
       }
       state.pending = { code, previous: state.entries[code], operation };
       state.saveFailed = false;
+      delete state.feedback;
       // Keep the journal mounted until a removal has actually been saved.
       if (operation !== 'remove') {
         state.entries[code] = payload.entry;
@@ -73,6 +75,8 @@ const favouritesSlice = createSlice({
           delete state.entries[code];
         }
       }
+      if (payload.saved && operation === 'add') state.feedback = `${state.entries[code]?.country.name ?? code} saved to favourites`;
+      if (payload.saved && operation === 'remove') state.feedback = `${previous?.country.name ?? code} removed from favourites`;
       state.pending = null;
       state.saveFailed = !payload.saved && operation !== 'update';
     },

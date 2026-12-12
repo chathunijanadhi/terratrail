@@ -1,8 +1,9 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { lightTheme } from '../theme/lightTheme';
+import { themedStyles } from '../theme/Appearance';
 
 export function FilterChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -18,7 +19,7 @@ export function FilterChip({ label, selected, onPress }: { label: string; select
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   chip: {
     minHeight: lightTheme.sizes.touchTarget,
     minWidth: lightTheme.sizes.touchTarget,
@@ -36,4 +37,4 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: lightTheme.interaction.pressedSurface },
   label: { ...lightTheme.typography.label, color: lightTheme.colors.primary },
   selectedLabel: { color: lightTheme.colors.surface },
-});
+}));

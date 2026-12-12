@@ -1,43 +1,57 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import type { ComponentProps } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { lightTheme } from '../theme/lightTheme';
+import { themedStyles, useAppearance } from '../theme/Appearance';
 
 type ButtonProps = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  busy?: boolean;
+  icon?: ComponentProps<typeof Feather>['name'];
   variant?: 'primary' | 'secondary';
 };
 
-export function Button({ label, onPress, disabled = false, variant = 'primary' }: ButtonProps) {
+export function Button({ label, onPress, disabled = false, busy = false, icon, variant = 'primary' }: ButtonProps) {
+  const styles = useStyles();
+  const { theme } = useAppearance();
+  const inactive = disabled || busy;
+  const foreground = inactive ? theme.interaction.disabledText : variant === 'secondary' ? theme.colors.primary : theme.colors.surface;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={disabled ? undefined : onPress}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: inactive, busy }}
+      disabled={inactive}
+      onPress={inactive ? undefined : onPress}
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.secondary,
         pressed && (variant === 'secondary' ? styles.secondaryPressed : styles.pressed),
-        disabled && styles.disabled,
+        inactive && styles.disabled,
       ]}
     >
-      <Text style={[styles.label, variant === 'secondary' && styles.secondaryLabel, disabled && styles.disabledLabel]}>{label}</Text>
+      {busy ? <ActivityIndicator color={foreground} accessible={false} /> : icon ? (
+        <Feather name={icon} color={foreground} size={theme.sizes.iconSmall} accessible={false} />
+      ) : null}
+      <Text style={[styles.label, { color: foreground }]}>{label}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   button: {
     minWidth: lightTheme.sizes.touchTarget,
     minHeight: lightTheme.sizes.touchTarget,
     maxWidth: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
+    gap: lightTheme.spacing.sm,
     paddingHorizontal: lightTheme.spacing.lg,
     paddingVertical: lightTheme.spacing.sm,
-    borderRadius: lightTheme.radii.sm,
+    borderRadius: lightTheme.radii.md,
     backgroundColor: lightTheme.colors.primary,
     borderWidth: 1,
     borderColor: lightTheme.colors.primary,
@@ -56,12 +70,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...lightTheme.typography.label,
-    color: lightTheme.colors.surface,
     textAlign: 'center',
     flexShrink: 1,
   },
-  disabledLabel: {
-    color: lightTheme.interaction.disabledText,
-  },
-  secondaryLabel: { color: lightTheme.colors.primary },
-});
+}));

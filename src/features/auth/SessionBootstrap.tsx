@@ -7,6 +7,8 @@ import { Screen } from '../../shared/components/Screen';
 import { AuthServiceError } from './authService';
 import { sessionExpired, sessionRestored } from './authSlice';
 import { restoreSavedSession } from './restoreSession';
+import { BrandMark } from '../../shared/components/BrandMark';
+import { ScreenHeader } from '../../shared/components/ScreenHeader';
 import { SessionStorageError } from './sessionStorage';
 
 type BootstrapState = { status: 'loading' | 'ready' } | { status: 'error'; message: string };
@@ -61,10 +63,10 @@ export function SessionBootstrap({ children }: { children: ReactNode }) {
           onRetry={() => setState({ status: 'loading' })}
         />
       ) : (
-        <LoadingState label="Checking saved session…" />
+        <><BrandMark /><ScreenHeader title="TerraTrail" /><LoadingState label="Checking saved session…" /></>
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ screen: { justifyContent: 'center' } });
+const styles = StyleSheet.create({ screen: { justifyContent: 'center', alignItems: 'center', gap: 12 } });

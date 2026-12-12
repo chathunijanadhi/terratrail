@@ -13,27 +13,29 @@ import type { AuthStackParamList } from '../../navigation/types';
 import { Button } from '../../shared/components/Button';
 import { BrandMark } from '../../shared/components/BrandMark';
 import { Input } from '../../shared/components/Input';
-import { lightTheme } from '../../shared/theme/lightTheme';
+import { themedStyles, useAppearance } from '../../shared/theme/Appearance';
 import { travelPhotos } from '../../shared/travelPhotography';
 import { AuthFormLayout } from './AuthFormLayout';
 import { AuthServiceError, login } from './authService';
 import { selectAuthStatus, selectSessionExpired, signInFailed, signInStarted, signInSucceeded } from './authSlice';
-import { credentialsForSignIn, demoCredentials } from './demoLogin';
+import { matchesConfiguredAccount, classroomRestricted, publicDemoAccount } from './demoLogin';
 import { loginSchema, type LoginValues } from './schemas';
 import { saveSessionTokens, SessionStorageError } from './sessionStorage';
 
-export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
+export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
+  const styles = useStyles();
+  const {theme: lightTheme} = useAppearance();
   const appStore = useAppStore();
   const { dispatch } = appStore;
   const authStatus = useAppSelector(selectAuthStatus);
   const sessionExpired = useAppSelector(selectSessionExpired);
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const restricted = classroomRestricted();
   const {
     control,
     handleSubmit,
     reset,
     setFocus,
-    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
@@ -55,7 +57,10 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
 
     Keyboard.dismiss();
     try {
-      const { profile, tokens } = await login(credentialsForSignIn(values));
+      if (restricted && !await matchesConfiguredAccount(values.username, values.password)) {
+        throw new AuthServiceError('invalid-credentials');
+      }
+      const { profile, tokens } = await login({ ...values, username: values.username.trim().toLowerCase() });
       if (!isCurrentRequest()) {
         return;
       }
@@ -84,18 +89,13 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
   return (
     <AuthFormLayout
       photo={travelPhotos.ella}
+      location="Ella, Sri Lanka"
       photoContent={<View style={styles.brandRow}><BrandMark /><Text style={styles.wordmark}>{appName}</Text></View>}
     >
       <View style={styles.brand}>
         <Text accessibilityRole="header" accessibilityLabel="Welcome back to TerraTrail" style={styles.title}>Welcome back.</Text>
-        <Text style={styles.description}>Your next adventure awaits.</Text>
+        <Text style={styles.description}>Sign in to explore countries and keep a travel journal.</Text>
       </View>
-
-      {route.params?.registrationComplete ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>
-          Simulated registration complete. Sign in with the DummyJSON demo account below.
-        </Text>
-      ) : null}
 
       <View style={styles.form}>
         <Controller
@@ -112,6 +112,7 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="username"
+              placeholder="Your username"
               editable={!busy}
               returnKeyType="next"
               submitBehavior="submit"
@@ -134,6 +135,7 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="current-password"
+                placeholder="Your password"
                 secureTextEntry={!passwordVisible}
                 accessory={
                   <Pressable
@@ -154,7 +156,7 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
           />
         </View>
         {errors.root?.service?.message ? (
-          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.description}>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
             {errors.root.service.message}
           </Text>
         ) : null}
@@ -166,34 +168,41 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
         <Button
           label={busy ? 'Signing in…' : 'Sign in'}
           disabled={busy}
+          busy={busy}
+          icon="log-in"
           onPress={() => { void submit(); }}
         />
       </View>
 
-      <View style={styles.demo}>
-        <Button
-          label="Fill demo credentials"
-          variant="secondary"
-          disabled={busy}
-          onPress={() => {
-            const { username, password } = demoCredentials();
-            setValue('username', username, { shouldValidate: true });
-            setValue('password', password, { shouldValidate: true });
-          }}
-        />
-      </View>
-
+      <View style={styles.accountActions}>
       <Pressable
         accessibilityRole="link"
+        accessibilityLabel="Create an account"
         disabled={busy}
         onPress={() => {
           navigation.setParams({ registrationComplete: undefined });
           navigation.navigate('Register');
         }}
-        style={styles.secondaryAction}
+        style={({ pressed }) => [styles.createAccount, pressed && styles.pressed]}
       >
+        <Feather name="user-plus" color={lightTheme.colors.accent} size={lightTheme.sizes.icon} accessible={false} />
         <Text style={styles.linkText}>Create an account</Text>
       </Pressable>
+      {!restricted ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Fills in the public DummyJSON demo credentials"
+          disabled={busy}
+          onPress={() => {
+            reset(publicDemoAccount);
+            setPasswordVisible(false);
+          }}
+          style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}
+        >
+          <Text style={styles.linkText}>Use demo account</Text>
+        </Pressable>
+      ) : null}
+      </View>
       {developmentPreviewEnabled() ? (
         <Pressable
           accessibilityRole="button"
@@ -208,7 +217,7 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   brand: {
     gap: lightTheme.spacing.sm,
     marginBottom: lightTheme.spacing.lg,
@@ -218,12 +227,13 @@ const styles = StyleSheet.create({
     color: lightTheme.colors.primary,
     flexShrink: 1,
   },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm, paddingEnd: lightTheme.spacing.md, backgroundColor: lightTheme.colors.primary, borderRadius: lightTheme.radii.sm },
-  wordmark: { ...lightTheme.typography.label, color: lightTheme.colors.surface },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm, paddingEnd: lightTheme.spacing.md, backgroundColor: '#0C3035', borderRadius: lightTheme.radii.sm },
+  wordmark: { ...lightTheme.typography.heading, fontSize: 19, color: '#FFFFFF' },
   description: {
     ...lightTheme.typography.body,
     color: lightTheme.colors.muted,
   },
+  error: { ...lightTheme.typography.body, color: lightTheme.colors.error },
   form: {
     gap: lightTheme.spacing.md,
   },
@@ -246,16 +256,25 @@ const styles = StyleSheet.create({
   linkText: {
     ...lightTheme.typography.label,
     color: lightTheme.colors.accent,
-    textDecorationLine: 'underline',
+    flexShrink: 1,
   },
-  demo: {
+  accountActions: {
     gap: lightTheme.spacing.sm,
-    marginTop: lightTheme.spacing.md,
+    marginTop: lightTheme.spacing.lg,
+    paddingTop: lightTheme.spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: lightTheme.colors.border,
+  },
+  createAccount: {
+    minHeight: lightTheme.sizes.touchTarget, padding: lightTheme.spacing.sm, flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'center', gap: lightTheme.spacing.sm, borderWidth: 1,
+    borderColor: lightTheme.colors.controlBorder, borderRadius: lightTheme.radii.md, backgroundColor: lightTheme.colors.surface,
   },
   secondaryAction: {
     minHeight: 48,
     alignSelf: 'center',
     justifyContent: 'center',
     paddingHorizontal: lightTheme.spacing.md,
+    borderRadius: lightTheme.radii.sm,
   },
-});
+}));

@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
-import { lightTheme } from '../../shared/theme/lightTheme';
+import { themedStyles, useAppearance } from '../../shared/theme/Appearance';
 import { selectAuthStatus } from '../auth/authSlice';
 import type { CountrySummary } from '../countries/types';
 import { selectCanChangeFavourites, selectFavouriteEntry } from './favouritesSlice';
@@ -10,6 +10,8 @@ import { toggleFavourite } from './favouritesSync';
 import { hasJournal } from './types';
 
 export function FavouriteButton({ country, compact = false }: { country: CountrySummary; compact?: boolean }) {
+  const styles = useStyles();
+  const {theme: lightTheme} = useAppearance();
   const dispatch = useAppDispatch();
   const signedIn = useAppSelector(selectAuthStatus) === 'signed-in';
   const entry = useAppSelector((state) => selectFavouriteEntry(state, country.code));
@@ -60,7 +62,7 @@ export function FavouriteButton({ country, compact = false }: { country: Country
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   button: {
     minHeight: 48,
     minWidth: 48,
@@ -79,4 +81,4 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: lightTheme.interaction.pressedSurface },
   disabled: { opacity: 0.55 },
   label: { ...lightTheme.typography.label, color: lightTheme.colors.primary, flexShrink: 1 },
-});
+}));

@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { cachedResponse } from '../src/features/countries/publicCache';
 import { store } from '../src/app/store';
 import { countriesApi } from '../src/features/countries/countriesApi';
 
@@ -15,7 +17,9 @@ function json(body: unknown) {
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await cachedResponse('/countries');
+  await AsyncStorage.removeItem('terratrail.public.countries.v1');
   jest.useFakeTimers();
 });
 

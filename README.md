@@ -20,9 +20,9 @@ npm start
 
 Scan the QR code from Expo Go on Android or the Camera app on iOS. On a running Android emulator, press **a** in the Expo terminal.
 
-Tap **Fill demo credentials**, then **Sign in**, or enter the public DummyJSON demo username `emilys` and password `emilyspass`. **Create an account** validates the form and sends it to DummyJSON's simulated user-creation endpoint. Use the demo account to sign in after trying registration. [DummyJSON authentication](https://dummyjson.com/docs/auth) · [DummyJSON user creation](https://dummyjson.com/docs/users#users-add)
+Tap **Use demo account**, then **Sign in**, or enter the public DummyJSON demo username `emilys` and password `emilyspass`. **Create an account** uses DummyJSON's simulated registration and opens a temporary travel profile. Use the public demo account for a reusable sign-in. [DummyJSON authentication](https://dummyjson.com/docs/auth) · [DummyJSON user creation](https://dummyjson.com/docs/users#users-add)
 
-For an optional Expo Go demo alias, copy [.env.example](.env.example) to `.env` and set both demo fields. Reload the app after changing them. In development, the alias signs in as the same public DummyJSON user, so the profile and saved journal are shared with the public demo login. Keep these values demo-only because Expo exposes `EXPO_PUBLIC_` values in the app bundle. [Expo environment variables](https://docs.expo.dev/guides/environment-variables/)
+For the optional classroom restriction, copy [.env.example](.env.example) to `.env`, set both classroom variables to an existing public DummyJSON pair, and restart Expo. In this mode enter that pair manually. Leave both blank for normal DummyJSON sign-in and the demo autofill action. Use public demo values for this client-side classroom feature.
 
 ## Use the travel journal
 

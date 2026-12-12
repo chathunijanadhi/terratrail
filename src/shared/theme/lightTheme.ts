@@ -8,20 +8,23 @@ const headingFamily = Platform.select({
 });
 
 const colors = {
-  background: '#FAF8F2',
+  background: '#F8F6F0',
   surface: '#FFFFFF',
-  primary: '#182344',
-  accent: '#17655D',
-  text: '#1D302D',
-  muted: '#4E635D',
-  border: '#D8E3DC',
+  primary: '#173D39',
+  accent: '#116255',
+  text: '#1E342F',
+  muted: '#475F58',
+  border: '#D9DED5',
   controlBorder: '#6E837C',
-  aqua: '#DCEBE3',
-  coral: '#FFAD92',
-  mint: '#64E4CB',
-  skyMist: '#F0F6F1',
-  sandMist: '#F6EDE0',
+  aqua: '#DFEAE0',
+  coral: '#FFD19D',
+  mint: '#A9E3C6',
+  skyMist: '#F3F5ED',
+  sandMist: '#F2E8D8',
   glassSurface: 'rgba(255,255,255,0.92)',
+  featureBackground: '#103B43',
+  featureText: '#F9FBF8',
+  featureAccent: '#FFD19D',
   error: '#B42318',
 } as const;
 
@@ -40,9 +43,9 @@ export const lightTheme = {
     xxl: 32,
   },
   typography: {
-    display: { fontFamily: headingFamily, fontSize: 29, lineHeight: 37, fontWeight: '700' },
+    display: { fontFamily: headingFamily, fontSize: 34, lineHeight: 42, fontWeight: '700' },
     heading: { fontFamily: headingFamily, fontSize: 22, lineHeight: 29, fontWeight: '700' },
-    cardTitle: { fontSize: 17, lineHeight: 23, fontWeight: '700' },
+    cardTitle: { fontFamily: headingFamily, fontSize: 19, lineHeight: 25, fontWeight: '700' },
     supporting: { fontSize: 13, lineHeight: 19 },
     body: { fontSize: 16, lineHeight: 24 },
     label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
@@ -55,9 +58,9 @@ export const lightTheme = {
   elevation: { low: { boxShadow: '0px 1px 3px rgba(24, 35, 68, 0.10)' } },
   sizes: { touchTarget: 48, iconSmall: 16, icon: 20 },
   interaction: {
-    pressedPrimary: '#101A35',
+    pressedPrimary: '#102D29',
     pressedSurface: '#E8F0EA',
     disabledSurface: '#E8EDE8',
-    disabledText: '#4E635D',
+    disabledText: '#475F58',
   },
 } as const;

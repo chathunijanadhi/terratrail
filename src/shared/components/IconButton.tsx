@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { lightTheme } from '../theme/lightTheme';
+import { themedStyles, useAppearance } from '../theme/Appearance';
 
 type IconButtonProps = {
   icon: ComponentProps<typeof Feather>['name'];
@@ -16,6 +16,8 @@ type IconButtonProps = {
 };
 
 export function IconButton({ icon, label, onPress, selected, disabled = false, inline = false, checkedIndicator, style }: IconButtonProps) {
+  const styles = useStyles();
+  const {theme: lightTheme} = useAppearance();
   return (
     <Pressable
       accessibilityRole="button"
@@ -39,7 +41,7 @@ export function IconButton({ icon, label, onPress, selected, disabled = false, i
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   button: {
     minWidth: lightTheme.sizes.touchTarget,
     minHeight: lightTheme.sizes.touchTarget,
@@ -55,4 +57,4 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: lightTheme.interaction.pressedSurface },
   disabled: { borderColor: lightTheme.colors.border, backgroundColor: lightTheme.interaction.disabledSurface },
   indicator: { position: 'absolute', end: 3, top: 3 },
-});
+}));

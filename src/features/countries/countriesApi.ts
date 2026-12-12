@@ -10,6 +10,8 @@ import {
 import { mapCountryDetail, mapCountryList, normalizeCountryCode } from './countryMapper';
 import type { CountryDetail, CountrySummary } from './types';
 
+import { cachedResponse, rememberResponse } from './publicCache';
+
 const errorMessages = {
   'invalid-code': 'This country code is invalid.',
   'not-found': 'This country could not be found.',
@@ -96,17 +98,24 @@ const baseQuery: BaseQueryFn<FetchArgs, unknown, CountryApiError> = async (args,
 export const countriesApi = createApi({
   reducerPath: 'countriesApi',
   baseQuery,
+  tagTypes: ['Countries'],
   endpoints: (build) => ({
     getCountries: build.query<CountrySummary[], void>({
+      providesTags: ['Countries'],
       async queryFn(_arg, _api, _options, query) {
         const result = await query({
           url: '/countries',
           params: { fields: 'name,alpha2Code,capital,region,flag,flags' },
         });
         if (result.error) {
+          if (result.error.code === 'network' || result.error.code === 'timeout' || result.error.code === 'service') {
+            const cached = mapCountryList(await cachedResponse('/countries'));
+            if (cached) return {data: cached};
+          }
           return { error: result.error };
         }
         const countries = mapCountryList(result.data);
+        if (countries) rememberResponse('/countries', result.data);
         return countries === null
           ? { error: countryError('invalid-response') }
           : { data: countries };
@@ -114,6 +123,7 @@ export const countriesApi = createApi({
     }),
     getCountryByCode: build.query<CountryDetail, string>({
       serializeQueryArgs: ({ queryArgs }) => ({ code: normalizeCountryCode(queryArgs) }),
+      providesTags: ['Countries'],
       async queryFn(countryCode, _api, _options, query) {
         const code = normalizeCountryCode(countryCode);
         if (!code) {
@@ -121,9 +131,14 @@ export const countriesApi = createApi({
         }
         const result = await query({ url: `/alpha/${code}` });
         if (result.error) {
+          if (result.error.code === 'network' || result.error.code === 'timeout' || result.error.code === 'service') {
+            const cached = mapCountryDetail(await cachedResponse('/alpha/' + code));
+            if (cached?.code === code) return {data: cached};
+          }
           return { error: result.error };
         }
         const country = mapCountryDetail(result.data);
+        if (country?.code === code) rememberResponse('/alpha/' + code, result.data);
         return country?.code === code
           ? { data: country }
           : { error: countryError('invalid-response') };

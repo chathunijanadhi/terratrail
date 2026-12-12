@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 
 import App from '../App';
 import { store } from '../src/app/store';
@@ -85,7 +85,8 @@ test('opens Login, authenticates through DummyJSON, navigates and signs out usin
   try {
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
-    await user.press(screen.getByRole('button', { name: 'Fill demo credentials' }));
+    await fireEvent.changeText(screen.getByLabelText('Username'), profile.username);
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'fixture-password');
     await user.press(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('Sri Lanka')).toBeOnTheScreen();
     expect(fetchMock).toHaveBeenCalledWith('https://dummyjson.com/auth/login', expect.objectContaining({ method: 'POST' }));

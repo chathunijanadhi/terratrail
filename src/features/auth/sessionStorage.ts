@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { sessionTokensSchema, type SessionTokens } from './schemas';
 import { sessionStorageBackend } from './sessionStorageBackend';
 
@@ -46,7 +47,17 @@ export async function saveSessionTokens(tokens: SessionTokens): Promise<void> {
   );
 }
 
-export async function readSessionTokens(): Promise<SessionTokens | null> {
+const temporaryProfile = z.object({
+  id: z.number().int().min(2 ** 48), username: z.string().min(1), firstName: z.string().min(1),
+  lastName: z.string().min(1), email: z.email(),
+});
+const temporarySession = z.object({kind: z.literal('registration'), profile: temporaryProfile});
+export async function saveRegistration(profile: z.infer<typeof temporaryProfile>) {
+  const record = temporarySession.parse({kind: 'registration', profile});
+  await runStorage('write-failed', () => sessionStorageBackend.write(JSON.stringify(record)));
+}
+
+export async function readStoredSession() {
   const value = await runStorage('read-failed', sessionStorageBackend.read);
   if (value === null) {
     return null;
@@ -58,6 +69,8 @@ export async function readSessionTokens(): Promise<SessionTokens | null> {
   } catch {
     throw new SessionStorageError('invalid-session');
   }
+  const temporary = temporarySession.safeParse(payload);
+  if (temporary.success) return temporary.data;
   const result = sessionTokensSchema.safeParse(payload);
   if (!result.success) {
     throw new SessionStorageError('invalid-session');
@@ -67,4 +80,9 @@ export async function readSessionTokens(): Promise<SessionTokens | null> {
 
 export function clearSessionTokens(): Promise<void> {
   return runStorage('clear-failed', sessionStorageBackend.clear);
+}
+
+export async function readSessionTokens(): Promise<SessionTokens | null> {
+  const record = await readStoredSession();
+  return record && 'accessToken' in record ? record : null;
 }

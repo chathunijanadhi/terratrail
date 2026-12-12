@@ -14,5 +14,6 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList> | undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
+  Journal: {countryCode: string};
   CountryDetails: { countryCode: string; section?: 'journal' };
 };

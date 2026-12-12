@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import Feather from '@expo/vector-icons/Feather';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useRef, type ComponentRef } from 'react';
 import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
@@ -7,7 +8,7 @@ import { useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../navigation/types';
 import { ErrorState, LoadingState } from '../../shared/components/FeedbackStates';
 import { Screen } from '../../shared/components/Screen';
-import { lightTheme } from '../../shared/theme/lightTheme';
+import { themedStyles, useAppearance } from '../../shared/theme/Appearance';
 import { useScreenGutter } from '../../shared/theme/useScreenGutter';
 import { FavouriteButton } from '../favourites/FavouriteButton';
 import { FavouritesStatus } from '../favourites/FavouritesStatus';
@@ -26,7 +27,6 @@ function countryFacts(summary: CountrySummary, country?: CountryDetail): [string
   const facts: [string, string | null][] = [
     ['Country code', summary.code],
     ['Capital', summary.capital],
-    ['Region', summary.region],
   ];
   if (country) {
     const currencies = country.currencies.map(({ name, code }) => name ? `${name} (${code})` : code);
@@ -45,6 +45,8 @@ function countryFacts(summary: CountrySummary, country?: CountryDetail): [string
 type CountryDetailsProps = Pick<NativeStackScreenProps<RootStackParamList, 'CountryDetails'>, 'route'>;
 
 export function CountryDetailsScreen({ route }: CountryDetailsProps) {
+  const styles = useStyles();
+  const { theme } = useAppearance();
   const gutter = useScreenGutter();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const openedJournal = useRef<string>(undefined);
@@ -99,9 +101,17 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
       >
         <View style={styles.content}>
           <View style={styles.hero}>
-            <View style={styles.flag}><CountryFlag uri={summary.flagUrl} large /></View>
+            <View style={styles.heroTop}>
+              <View style={styles.flag}><CountryFlag uri={summary.flagUrl} large /></View>
+              <Text style={styles.heroLabel}>{summary.code}</Text>
+            </View>
             <Text accessibilityRole="header" style={styles.title}>{summary.name}</Text>
-            <Text style={styles.heroLabel}>{summary.code}</Text>
+            {summary.region ? (
+              <View style={styles.sectionHeading}>
+                <Feather name="map-pin" size={theme.sizes.iconSmall} color={theme.colors.featureAccent} accessible={false} />
+                <Text style={styles.region}>{summary.region}</Text>
+              </View>
+            ) : null}
           </View>
           {!country ? <Text style={styles.label}>{savedCountry ? 'Saved country snapshot' : 'Country list snapshot'}</Text> : null}
           <FavouriteButton country={summary} />
@@ -114,18 +124,25 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
               onRetry={refresh}
             />
           ) : null}
-          <View onLayout={revealJournal} style={styles.journal} testID="travel-journal">
-            <Text accessibilityRole="header" style={styles.sectionTitle}>My travel journal</Text>
-            <PersonalNote key={code} countryCode={code} />
-            <JournalPhoto countryCode={code} />
-          </View>
           <View style={styles.facts}>
+            <View style={styles.sectionHeading}>
+              <Feather name="compass" size={theme.sizes.icon} color={theme.colors.accent} accessible={false} />
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Country facts</Text>
+            </View>
             {countryFacts(summary, country).map(([label, value]) => value ? (
               <View key={label} style={styles.fact}>
-                <Text style={styles.label}>{label}</Text>
+                <Text style={[styles.label, { minWidth: 104 }]}>{label}</Text>
                 <Text style={styles.value}>{value}</Text>
               </View>
             ) : null)}
+          </View>
+          <View onLayout={revealJournal} style={styles.journal} testID="travel-journal">
+            <View style={styles.sectionHeading}>
+              <Feather name="book-open" size={theme.sizes.icon} color={theme.colors.accent} accessible={false} />
+              <Text accessibilityRole="header" style={styles.sectionTitle}>My travel journal</Text>
+            </View>
+            <PersonalNote key={code} countryCode={code} />
+            <JournalPhoto countryCode={code} />
           </View>
         </View>
       </ScrollView>
@@ -133,16 +150,22 @@ export function CountryDetailsScreen({ route }: CountryDetailsProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   centered: { justifyContent: 'center' },
   screen: { padding: 0 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: lightTheme.spacing.md },
-  hero: { backgroundColor: lightTheme.colors.primary, borderRadius: lightTheme.radii.lg, padding: lightTheme.spacing.xl, gap: lightTheme.spacing.sm },
+  hero: { backgroundColor: lightTheme.colors.featureBackground, borderRadius: lightTheme.radii.lg, padding: lightTheme.spacing.xl, gap: lightTheme.spacing.sm },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: lightTheme.spacing.sm },
   flag: { width: 92, maxWidth: '100%', borderRadius: lightTheme.radii.sm, overflow: 'hidden' },
-  title: { ...lightTheme.typography.display, color: lightTheme.colors.surface },
-  heroLabel: { ...lightTheme.typography.label, color: lightTheme.colors.coral },
-  journal: { gap: lightTheme.spacing.sm },
-  sectionTitle: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },
+  title: { ...lightTheme.typography.display, color: lightTheme.colors.featureText },
+  heroLabel: {
+    ...lightTheme.typography.label, color: lightTheme.colors.featureAccent, paddingHorizontal: lightTheme.spacing.md,
+    paddingVertical: lightTheme.spacing.xs, borderWidth: 1, borderColor: 'rgba(249, 251, 248, 0.45)', borderRadius: lightTheme.radii.sm,
+  },
+  region: { ...lightTheme.typography.label, color: lightTheme.colors.featureText, flexShrink: 1 },
+  journal: { gap: lightTheme.spacing.md, paddingTop: lightTheme.spacing.sm },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm },
+  sectionTitle: { ...lightTheme.typography.heading, color: lightTheme.colors.primary, flexShrink: 1 },
   facts: {
     gap: lightTheme.spacing.md,
     padding: lightTheme.spacing.lg,
@@ -151,7 +174,7 @@ const styles = StyleSheet.create({
     borderRadius: lightTheme.radii.md,
     backgroundColor: lightTheme.colors.surface,
   },
-  fact: { gap: lightTheme.spacing.xs },
+  fact: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: lightTheme.colors.border },
   label: { ...lightTheme.typography.label, color: lightTheme.colors.muted },
-  value: { ...lightTheme.typography.body, color: lightTheme.colors.text },
-});
+  value: { flexGrow: 1, flexBasis: 140, ...lightTheme.typography.body, color: lightTheme.colors.text },
+}));

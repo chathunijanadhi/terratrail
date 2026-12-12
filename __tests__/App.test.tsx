@@ -9,15 +9,16 @@ import App from '../App';
 import { developmentPreviewEnabled } from '../src/app/developmentPreview';
 import { closePreview, openPreview, store } from '../src/app/store';
 import { sessionCleared } from '../src/features/auth/authSlice';
-import { readDemoEnvironment } from '../src/features/auth/demoEnvironment';
+import { classroomRestricted, matchesConfiguredAccount } from '../src/features/auth/demoLogin';
 import { countriesApi } from '../src/features/countries/countriesApi';
 import { CountryDetailsScreen } from '../src/features/countries/CountryDetailsScreen';
 import { readFavourites, writeFavourites } from '../src/features/favourites/favouritesStorage';
 
 jest.mock('../src/app/developmentPreview', () => ({ developmentPreviewEnabled: jest.fn(() => true) }));
 
-jest.mock('../src/features/auth/demoEnvironment', () => ({
-  readDemoEnvironment: jest.fn(() => ({})),
+jest.mock('../src/features/auth/demoLogin', () => ({
+  ...jest.requireActual('../src/features/auth/demoLogin'),
+  classroomRestricted: jest.fn(() => false), matchesConfiguredAccount: jest.fn(),
 }));
 
 jest.mock('react-native-safe-area-context', () =>
@@ -30,6 +31,13 @@ jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }));
+
+jest.mock('expo-crypto', () => ({
+  ...jest.requireActual('expo-crypto'),
+  randomUUID: () => 'c9288256-8903-4580-ab86-497baa9e54fd',
+}));
+
+const getStorageItem = jest.mocked(AsyncStorage.getItem).getMockImplementation()!;
 
 const profile = {
   id: 1,
@@ -86,7 +94,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   jest.clearAllMocks();
   jest.mocked(developmentPreviewEnabled).mockReturnValue(true);
-  jest.mocked(readDemoEnvironment).mockReturnValue({ username: undefined, password: undefined });
+  jest.mocked(classroomRestricted).mockReturnValue(false);
   jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     if (input instanceof Request && new URL(input.url).origin === 'https://countries.dev') {
@@ -108,6 +116,7 @@ afterEach(() => {
   jest.mocked(SecureStore.setItemAsync).mockReset();
   jest.mocked(SecureStore.getItemAsync).mockReset();
   jest.mocked(SecureStore.deleteItemAsync).mockReset();
+  jest.mocked(AsyncStorage.getItem).mockImplementation(getStorageItem);
 });
 
 test('validates the saved session before opening Home and clears it on sign-out', async () => {
@@ -128,7 +137,7 @@ test('validates the saved session before opening Home and clears it on sign-out'
   }));
 
   await act(async () => { resolve(new Response(JSON.stringify(profile))); });
-  expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Open profile for Demo' })).toBeOnTheScreen();
   await user.press(screen.getByLabelText('Profile'));
   expect(await screen.findByRole('header', { name: 'Demo Traveller' })).toBeOnTheScreen();
   expect(screen.getByText(profile.email)).toBeOnTheScreen();
@@ -154,7 +163,7 @@ test('refreshes rejected access tokens once and validates the renewed session', 
     .mockResolvedValueOnce(new Response(JSON.stringify(profile)));
 
   await render(<App />);
-  expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Open profile for Demo' })).toBeOnTheScreen();
   expect(fetchMock.mock.calls.filter(([input]) => typeof input === 'string')).toHaveLength(3);
   expect(fetchMock).toHaveBeenNthCalledWith(2, 'https://dummyjson.com/auth/refresh', expect.objectContaining({
     body: JSON.stringify({ refreshToken: tokens.refreshToken }),
@@ -204,7 +213,7 @@ test('keeps saved tokens after a transient startup failure and restores them on 
   expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
   expect(screen.queryByLabelText('Home')).toBeNull();
   await user.press(screen.getByRole('button', { name: 'Retry' }));
-  expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Open profile for Demo' })).toBeOnTheScreen();
   expect(fetchMock.mock.calls.filter(([input]) => typeof input === 'string')).toHaveLength(2);
 });
 
@@ -220,7 +229,7 @@ test('opens the registration form from Login and returns to Login', async () => 
   expect(await screen.findByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
 });
 
-test('validates registration, then returns to Login after a successful simulation', async () => {
+test('validates registration and opens the temporary travel profile after a successful simulation', async () => {
   const { promise, resolve } = Promise.withResolvers<Response>();
   const fetchMock = jest.spyOn(globalThis, 'fetch').mockReturnValueOnce(promise);
   const user = userEvent.setup();
@@ -249,13 +258,9 @@ test('validates registration, then returns to Login after a successful simulatio
   }));
 
   await act(async () => { resolve(new Response(JSON.stringify({ id: 209 }), { status: 201 })); });
-  expect(await screen.findByRole('alert', {
-    name: 'Simulated registration complete. Sign in with the DummyJSON demo account below.',
-  })).toBeOnTheScreen();
-  expect(screen.getByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
-  expect(screen.queryByLabelText('Confirm password')).toBeNull();
-  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
-  expect(store.getState().auth).toEqual({ status: 'signed-out' });
+  expect(await screen.findByRole('button', {name: 'Open profile for Samira'})).toBeOnTheScreen();
+  expect(store.getState().auth).toMatchObject({status:'signed-in', profile: {username: registration.username}});
+  expect(SecureStore.setItemAsync).toHaveBeenCalled();
 });
 
 test('reports a registration error and retains the form for retry', async () => {
@@ -300,6 +305,22 @@ test('opens the API-backed details screen from a featured destination', async ()
   await user.press(screen.getByRole('button', { name: 'Clear search' }));
   await user.press(await screen.findByRole('button', featuredCountry));
   expect(await screen.findByRole('header', { name: 'Sri Lanka' })).toBeOnTheScreen();
+});
+
+test('fills the public demo fields without making a sign-in request until the user submits', async () => {
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json({ ...profile, ...tokens }));
+  const user = userEvent.setup();
+  await render(<App />);
+
+  await user.press(await screen.findByRole('button', { name: 'Use demo account' }));
+  expect(screen.getByLabelText('Username')).toHaveDisplayValue('emilys');
+  expect(screen.getByLabelText('Password')).toHaveDisplayValue('emilyspass');
+  expect(fetchMock).not.toHaveBeenCalled();
+  await user.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findByRole('header', { name: 'Where to next?' })).toBeOnTheScreen();
+  expect(fetchMock).toHaveBeenCalledWith('https://dummyjson.com/auth/login', expect.objectContaining({
+    body: JSON.stringify({ username: 'emilys', password: 'emilyspass' }),
+  }));
 });
 
 test('shows field errors and keeps Login open when DummyJSON rejects credentials', async () => {
@@ -375,36 +396,17 @@ test('reports a storage failure and keeps the user on Login', async () => {
   expect(screen.queryByLabelText('Home')).toBeNull();
 });
 
-test('fills the demo login without submitting credentials automatically', async () => {
+test('keeps credentials out of the form and rejects an unmatched classroom pair before sending it', async () => {
+  jest.mocked(classroomRestricted).mockReturnValue(true);
+  jest.mocked(matchesConfiguredAccount).mockResolvedValue(false);
   const user = userEvent.setup();
   await render(<App />);
-
-  await user.press(await screen.findByRole('button', { name: 'Fill demo credentials' }));
-  expect(screen.getByLabelText('Username')).toHaveDisplayValue('emilys');
-  expect(screen.getByLabelText('Password')).toHaveDisplayValue('emilyspass');
-  expect(fetch).not.toHaveBeenCalled();
-});
-
-test('checks the local demo alias then signs in through DummyJSON and stores the session', async () => {
-  jest.mocked(readDemoEnvironment).mockReturnValue({ username: 'demo_alias', password: 'demo-password' });
-  const fetchMock = jest.mocked(fetch).mockResolvedValueOnce(json({ ...profile, ...tokens }));
-  const user = userEvent.setup();
-  await render(<App />);
-
-  await user.press(await screen.findByRole('button', { name: 'Fill demo credentials' }));
-  expect(screen.getByLabelText('Username')).toHaveDisplayValue('demo_alias');
-  await fireEvent.changeText(screen.getByLabelText('Password'), 'wrong-password');
-  await user.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(screen.getByLabelText('Password')).toHaveDisplayValue('');
+  await fireEvent.changeText(screen.getByLabelText('Username'), 'traveller');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'incorrect');
+  await user.press(screen.getByRole('button', {name:'Sign in'}));
   expect(await screen.findByText('The username or password is incorrect.')).toBeOnTheScreen();
-  expect(fetchMock).not.toHaveBeenCalled();
-
-  await user.press(screen.getByRole('button', { name: 'Fill demo credentials' }));
-  await user.press(screen.getByRole('button', { name: 'Sign in' }));
-  expect(await screen.findByRole('header', { name: 'Welcome, Demo' })).toBeOnTheScreen();
-  expect(fetchMock).toHaveBeenCalledWith('https://dummyjson.com/auth/login', expect.objectContaining({
-    body: JSON.stringify({ username: 'emilys', password: 'emilyspass' }),
-  }));
-  expect(SecureStore.setItemAsync).toHaveBeenCalledWith('terratrail.auth.tokens.v1', JSON.stringify(tokens), expect.any(Object));
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test('toggles password visibility without losing the entered text', async () => {
@@ -555,7 +557,9 @@ test('saves from Home without opening Details and can remove the same favourite 
   jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify(tokens));
   jest.mocked(fetch).mockResolvedValueOnce(json(profile));
   const { promise, resolve } = Promise.withResolvers<string | null>();
-  jest.mocked(AsyncStorage.getItem).mockReturnValueOnce(promise);
+  jest.mocked(AsyncStorage.getItem).mockImplementation((key, callback) =>
+    key === 'terratrail:favourites:v1:1' ? promise : getStorageItem(key, callback),
+  );
   const user = userEvent.setup();
   await render(<App />);
 
@@ -563,6 +567,7 @@ test('saves from Home without opening Details and can remove the same favourite 
   expect(save).toBeDisabled();
   expect(screen.getByText('Loading saved favourites…')).toBeOnTheScreen();
   await act(async () => { resolve(null); });
+  jest.mocked(AsyncStorage.getItem).mockImplementation(getStorageItem);
   await user.press(screen.getByRole('button', { name: 'Save Sri Lanka to favourites' }));
   const removeFromHome = await screen.findByRole('button', { name: 'Remove Sri Lanka from favourites' });
   expect(removeFromHome).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
@@ -613,10 +618,14 @@ test('opens a saved country snapshot and allows editing its note when detail loa
   const original = 'My original note';
   await writeFavourites(1, [{ ...savedEntry, note: original }]);
   jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify(tokens));
-  jest.mocked(fetch)
-    .mockResolvedValueOnce(json(profile))
-    .mockResolvedValueOnce(json(countryList))
-    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  const fetchNormally = jest.mocked(fetch).getMockImplementation()!;
+  jest.mocked(fetch).mockImplementation((input, options) => {
+    if (input === 'https://dummyjson.com/auth/me') return Promise.resolve(json(profile));
+    if (input instanceof Request && new URL(input.url).pathname === '/alpha/LK') {
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }
+    return fetchNormally(input, options);
+  });
   const user = userEvent.setup();
   const { unmount } = await render(<App />);
 
@@ -626,8 +635,7 @@ test('opens a saved country snapshot and allows editing its note when detail loa
   expect(screen.getByText(original)).toBeOnTheScreen();
   await user.press(screen.getByRole('button', { name: 'Open journal for Sri Lanka' }));
   expect(await screen.findByRole('header', { name: 'My travel journal' })).toBeOnTheScreen();
-  expect(await screen.findByText('This country could not be found.')).toBeOnTheScreen();
-  expect(screen.getByText('Saved country snapshot')).toBeOnTheScreen();
+  expect(screen.getByRole('header', {name:'Sri Lanka'})).toBeOnTheScreen();
   expect(screen.getByText(original)).toBeOnTheScreen();
 
   await user.press(screen.getByRole('button', { name: 'Edit note' }));
@@ -657,7 +665,6 @@ test('opens a saved country snapshot and allows editing its note when detail loa
   store.dispatch(sessionCleared());
   store.dispatch(countriesApi.util.resetApiState());
   jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(JSON.stringify(tokens));
-  jest.mocked(fetch).mockResolvedValueOnce(json(profile));
   await render(<App />);
   await user.press(await screen.findByLabelText('Favourites'));
   await user.press(await screen.findByRole('button', { name: /^Sri Lanka,/ }));

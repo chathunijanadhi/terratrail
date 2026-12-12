@@ -1,10 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../shared/components/Button';
 import { ResponsiveActions } from '../../shared/components/ResponsiveActions';
-import { lightTheme } from '../../shared/theme/lightTheme';
+import { themedStyles, useAppearance } from '../../shared/theme/Appearance';
 
 const steps = [
   { title: 'Find a country', description: 'Search by country, capital, or country code. Use region filters to narrow the list.' },
@@ -12,8 +13,20 @@ const steps = [
   { title: 'Keep a travel journal', description: 'Open a saved country to add your notes and, on mobile, a travel photo.' },
 ] as const;
 
-export function DiscoveryGuide({ onSearch, onOpenFavourites }: { onSearch: () => void; onOpenFavourites: () => void }) {
+export function DiscoveryGuide({ onSearch, onOpenFavourites, ownerId }: { ownerId?: number; onSearch: () => void; onOpenFavourites: () => void }) {
+  const styles = useStyles();
+  const {theme: lightTheme} = useAppearance();
   const [step, setStep] = useState<number | null>(null);
+  const interacted = useRef(false);
+  const guideKey = 'terratrail.guide.v1.' + ownerId;
+  useEffect(() => {
+    if (ownerId == null) return;
+    let active = true;
+    void AsyncStorage.getItem(guideKey).then(value => {
+      if (active && !interacted.current && !value) setStep(0);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [guideKey, ownerId]);
   const guide = step === null ? undefined : steps[step];
 
   if (step === null || !guide) {
@@ -22,7 +35,7 @@ export function DiscoveryGuide({ onSearch, onOpenFavourites }: { onSearch: () =>
         accessibilityRole="button"
         accessibilityLabel="Quick guide"
         accessibilityState={{ expanded: false }}
-        onPress={() => setStep(0)}
+        onPress={() => { interacted.current = true; setStep(0); }}
         style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}
       >
         <Feather name="help-circle" size={lightTheme.sizes.icon} color={lightTheme.colors.accent} accessible={false} />
@@ -32,6 +45,8 @@ export function DiscoveryGuide({ onSearch, onOpenFavourites }: { onSearch: () =>
   }
 
   function close() {
+    interacted.current = true;
+    if (ownerId != null) void AsyncStorage.setItem(guideKey, 'seen').catch(() => {});
     setStep(null);
   }
 
@@ -55,7 +70,7 @@ export function DiscoveryGuide({ onSearch, onOpenFavourites }: { onSearch: () =>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   trigger: {
     flexDirection: 'row',
     alignSelf: 'flex-start',
@@ -78,4 +93,4 @@ const styles = StyleSheet.create({
   link: { ...lightTheme.typography.label, color: lightTheme.colors.accent },
   title: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },
   description: { ...lightTheme.typography.body, color: lightTheme.colors.text },
-});
+}));

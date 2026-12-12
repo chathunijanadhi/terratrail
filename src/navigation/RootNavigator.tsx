@@ -1,3 +1,5 @@
+import { JournalScreen } from '../features/journal/JournalScreen';
+import { BlurView } from 'expo-blur';
 import Feather from '@expo/vector-icons/Feather';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
@@ -15,7 +17,7 @@ import { CountryDetailsScreen } from '../features/countries/CountryDetailsScreen
 import { HomeScreen } from '../features/countries/HomeScreen';
 import { FavouritesScreen } from '../features/favourites/FavouritesScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
-import { lightTheme } from '../shared/theme/lightTheme';
+import { themedStyles, useAppearance, type Palette } from '../shared/theme/Appearance';
 import type { AuthStackParamList, MainTabParamList, RootStackParamList } from './types';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
@@ -23,13 +25,14 @@ const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const Tabs = createBottomTabNavigator<MainTabParamList>();
 
 const tabIcons: Record<keyof MainTabParamList, ComponentProps<typeof Feather>['name']> = {
-  Home: 'globe',
+  Home: 'compass',
   Favourites: 'bookmark',
   Profile: 'user',
 };
 
-const navigationTheme = {
+const makeNavigationTheme = (lightTheme: Palette, dark: boolean) => ({
   ...DefaultTheme,
+  dark,
   colors: {
     ...DefaultTheme.colors,
     primary: lightTheme.colors.accent,
@@ -39,7 +42,7 @@ const navigationTheme = {
     border: lightTheme.colors.border,
     notification: lightTheme.colors.error,
   },
-};
+});
 
 function AuthNavigator() {
   return (
@@ -51,6 +54,8 @@ function AuthNavigator() {
 }
 
 function MainTabs() {
+  const styles = useStyles();
+  const {theme: lightTheme, dark} = useAppearance();
   const { bottom } = useSafeAreaInsets();
   const { fontScale, width } = useWindowDimensions();
   const tabHeight = 64 + bottom + Math.ceil(18 * Math.max(0, fontScale - 1));
@@ -62,6 +67,7 @@ function MainTabs() {
         tabBarActiveTintColor: lightTheme.colors.accent,
         tabBarInactiveTintColor: lightTheme.colors.muted,
         tabBarHideOnKeyboard: true,
+        tabBarBackground: () => <BlurView intensity={36} tint={dark ? 'dark' : 'light'} style={[StyleSheet.absoluteFill, { backgroundColor: lightTheme.colors.glassSurface }]} />,
         tabBarLabelPosition: 'below-icon',
         headerShown: false,
         tabBarItemStyle: styles.tab,
@@ -81,30 +87,32 @@ function MainTabs() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   bar: {
     borderTopColor: lightTheme.colors.border,
     borderTopLeftRadius: lightTheme.radii.lg,
     borderTopRightRadius: lightTheme.radii.lg,
-    backgroundColor: lightTheme.colors.surface,
+    backgroundColor: 'transparent', overflow: 'hidden',
     ...lightTheme.elevation.low,
   },
   tab: { minHeight: lightTheme.sizes.touchTarget, borderRadius: lightTheme.radii.md },
   label: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
-  iconPad: { minWidth: 46, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
+  iconPad: { minWidth: 54, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
   activeIcon: { backgroundColor: lightTheme.colors.aqua },
-});
+}));
 
 export function RootNavigator() {
+  const {theme: lightTheme, dark} = useAppearance();
   const previewActive = useAppSelector((state) => state.preview.active);
   const signedIn = useAppSelector(selectAuthStatus) === 'signed-in';
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer theme={makeNavigationTheme(lightTheme, dark)}>
       <RootStack.Navigator>
         {signedIn || (developmentPreviewEnabled() && previewActive) ? (
           <>
             <RootStack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
+            <RootStack.Screen name="Journal" component={JournalScreen} options={{title: 'Travel journal'}} />
             <RootStack.Screen
               name="CountryDetails"
               component={CountryDetailsScreen}

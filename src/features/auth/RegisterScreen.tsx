@@ -1,3 +1,7 @@
+import { randomUUID } from 'expo-crypto';
+import { useAppDispatch } from '../../app/hooks';
+import { sessionRestored } from './authSlice';
+import { saveRegistration } from './sessionStorage';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
@@ -8,7 +12,7 @@ import type { AuthStackParamList } from '../../navigation/types';
 import { Button } from '../../shared/components/Button';
 import { Input } from '../../shared/components/Input';
 import { IconButton } from '../../shared/components/IconButton';
-import { lightTheme } from '../../shared/theme/lightTheme';
+import { themedStyles } from '../../shared/theme/Appearance';
 import { travelPhotos } from '../../shared/travelPhotography';
 import { AuthFormLayout } from './AuthFormLayout';
 import { AuthServiceError, register } from './authService';
@@ -30,6 +34,8 @@ const fields: readonly RegistrationField[] = [
 ];
 
 export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Register'>) {
+  const styles = useStyles();
+  const dispatch = useAppDispatch();
   const submissionPending = useRef(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const {
@@ -70,8 +76,12 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
         Keyboard.dismiss();
         await register(values);
         if (navigation.isFocused()) {
+          const {username, email, firstName, lastName} = values;
+          const id = 2 ** 48 + parseInt(randomUUID().replace(/-/g, '').slice(0, 12), 16);
+          const profile = {id, username, email, firstName, lastName};
+          await saveRegistration(profile);
           reset();
-          navigation.popTo('Login', { registrationComplete: true });
+          dispatch(sessionRestored(profile));
         }
       })();
     } catch (error) {
@@ -87,12 +97,11 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
   }
 
   return (
-    <AuthFormLayout photo={travelPhotos.dolomites} compactPhoto edges={['left', 'right', 'bottom']}>
+    <AuthFormLayout photo={travelPhotos.dolomites} location="Lago di Braies, Italy" compactPhoto edges={['left', 'right', 'bottom']}>
       <View style={styles.content}>
         <Text accessibilityRole="header" style={styles.title}>Start your journey.</Text>
         <Text style={styles.description}>
-          DummyJSON simulates registration without creating a sign-in account.
-          Use the demo account shown on the Login screen.
+          DummyJSON simulates registration. Your temporary travel profile is available until you sign out or your session ends.
         </Text>
         {fields.map(({ name, label, hint, ...inputOptions }, index) => {
           const nextField = fields[index + 1]?.name;
@@ -163,6 +172,8 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
         <Button
           label={isSubmitting ? 'Submitting…' : 'Register'}
           disabled={isSubmitting}
+          busy={isSubmitting}
+          icon="arrow-right"
           onPress={() => { void submit(); }}
         />
         <Pressable
@@ -177,7 +188,7 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   content: { gap: lightTheme.spacing.md },
   suggestions: { gap: lightTheme.spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: lightTheme.spacing.sm },
@@ -211,4 +222,4 @@ const styles = StyleSheet.create({
     color: lightTheme.colors.accent,
     textDecorationLine: 'underline',
   },
-});
+}));

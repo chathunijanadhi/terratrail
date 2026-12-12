@@ -4,7 +4,7 @@
     "slug": "terratrail",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "web": { "favicon": "./assets/icon.png" },
     "ios": {

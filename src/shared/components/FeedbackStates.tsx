@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { lightTheme } from '../theme/lightTheme';
+import { themedStyles, useAppearance } from '../theme/Appearance';
 import { Button } from './Button';
 
 type FeedbackMessage = {
@@ -17,6 +17,8 @@ type ErrorStateProps = FeedbackMessage & {
 };
 
 export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+  const styles = useStyles();
+  const {theme: lightTheme} = useAppearance();
   return (
     <View style={styles.feedback}>
       <ActivityIndicator color={lightTheme.colors.accent} accessible={false} />
@@ -28,6 +30,7 @@ export function LoadingState({ label = 'Loading…' }: { label?: string }) {
 }
 
 export function ErrorState({ title, message, onRetry }: ErrorStateProps) {
+  const styles = useStyles();
   return (
     <View style={styles.feedback}>
       <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorTitle}>
@@ -40,6 +43,7 @@ export function ErrorState({ title, message, onRetry }: ErrorStateProps) {
 }
 
 export function EmptyState({ title, message, action }: EmptyStateProps) {
+  const styles = useStyles();
   return (
     <View style={styles.feedback}>
       <Text accessibilityRole="header" style={styles.title}>
@@ -51,7 +55,7 @@ export function EmptyState({ title, message, action }: EmptyStateProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   feedback: {
     alignItems: 'center',
     gap: lightTheme.spacing.sm,
@@ -71,4 +75,4 @@ const styles = StyleSheet.create({
     color: lightTheme.colors.muted,
     textAlign: 'center',
   },
-});
+}));

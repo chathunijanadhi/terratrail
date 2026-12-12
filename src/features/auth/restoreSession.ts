@@ -2,7 +2,7 @@ import { AuthServiceError, getCurrentProfile, refreshSessionTokens, type AuthPro
 import type { SessionTokens } from './schemas';
 import {
   clearSessionTokens,
-  readSessionTokens,
+  readStoredSession,
   saveSessionTokens,
   SessionStorageError,
 } from './sessionStorage';
@@ -31,7 +31,8 @@ async function validateTokens(tokens: SessionTokens) {
 
 export async function restoreSavedSession(): Promise<RestoredSession> {
   try {
-    const tokens = await readSessionTokens();
+    const tokens = await readStoredSession();
+    if (tokens && 'kind' in tokens) return { status: 'restored', profile: tokens.profile };
     return tokens
       ? { status: 'restored', profile: await validateTokens(tokens) }
       : { status: 'missing' };

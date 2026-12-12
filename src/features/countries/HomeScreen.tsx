@@ -14,8 +14,9 @@ import { Input } from '../../shared/components/Input';
 import { BrandMark } from '../../shared/components/BrandMark';
 import { Screen } from '../../shared/components/Screen';
 import { IconButton } from '../../shared/components/IconButton';
+import { useConnection } from '../../shared/network/Network';
 import { featuredDestinations } from '../../shared/travelPhotography';
-import { lightTheme } from '../../shared/theme/lightTheme';
+import { themedStyles, useAppearance } from '../../shared/theme/Appearance';
 import { useScreenGutter } from '../../shared/theme/useScreenGutter';
 import { selectAuthProfile } from '../auth/authSlice';
 import { FavouritesStatus } from '../favourites/FavouritesStatus';
@@ -41,6 +42,7 @@ function RegionFilter({ regions, selected, onSelect }: {
   selected: string | null;
   onSelect: (region: string | null) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.filters}>
       <Text style={styles.label}>Region</Text>
@@ -55,7 +57,8 @@ function RegionFilter({ regions, selected, onSelect }: {
               onPress={() => onSelect(region)}
               style={({ pressed }) => [
                 styles.filter,
-                (active || pressed) && styles.filterActive,
+                pressed && { opacity: 0.8 },
+                (active) && styles.filterActive,
               ]}
             >
               <Text style={[styles.filterText, active && styles.filterTextActive]}>{region ?? 'All regions'}</Text>
@@ -68,6 +71,7 @@ function RegionFilter({ regions, selected, onSelect }: {
 }
 
 function CountrySeparator() {
+  const styles = useStyles();
   return <View style={styles.separator} />;
 }
 
@@ -75,6 +79,8 @@ function FeaturedDestinations({ countries, onOpen }: {
   countries: CountrySummary[];
   onOpen: (code: string) => void;
 }) {
+  const styles = useStyles();
+  const { theme: lightTheme } = useAppearance();
   const gutter = useScreenGutter();
   const { width } = useWindowDimensions();
   const cardWidth = Math.max(160, Math.min(width - gutter * 2 - 24, 400));
@@ -98,6 +104,9 @@ function FeaturedDestinations({ countries, onOpen }: {
               style={({ pressed }) => [pressed && styles.featuredPressed]}
             >
               <Image source={photo.source} accessible={false} style={styles.featuredPhoto} contentFit="cover" />
+              <View pointerEvents="none" style={styles.featuredArrow}>
+                <Feather name="arrow-up-right" size={lightTheme.sizes.iconSmall} color={lightTheme.colors.primary} accessible={false} />
+              </View>
               <View style={styles.featuredCaption}>
                 <Text style={styles.sectionTitle}>{country.name}</Text>
                 <Text style={styles.greeting}>{[country.capital, country.region].filter(Boolean).join(' · ')}</Text>
@@ -114,7 +123,10 @@ function FeaturedDestinations({ countries, onOpen }: {
 }
 
 export function HomeScreen({ navigation }: HomeProps) {
+  const styles = useStyles();
+  const {theme: lightTheme} = useAppearance();
   const gutter = useScreenGutter();
+  const connection = useConnection();
   const openCountry = useCallback((countryCode: string) => {
     navigation.navigate('CountryDetails', { countryCode });
   }, [navigation]);
@@ -177,15 +189,24 @@ export function HomeScreen({ navigation }: HomeProps) {
         ListHeaderComponent={(
           <View style={styles.header}>
             <View style={styles.intro}>
-              <View style={styles.brand}>
-                <BrandMark />
-                <Text style={styles.heroBrand}>{appName}</Text>
+              <View style={styles.introTop}>
+                <View style={styles.brand}>
+                  <BrandMark />
+                  <Text style={styles.heroBrand}>{appName}</Text>
+                </View>
+                {profile ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Open profile for ${profile.firstName}`}
+                    style={({ pressed }) => [styles.profileShortcut, pressed && styles.featuredPressed]}
+                    onPress={() => navigation.navigate('Profile')}>
+                    <Text style={styles.welcome}>Hi, {profile.firstName}</Text>
+                    <Feather name="arrow-up-right" size={lightTheme.sizes.iconSmall} color={lightTheme.colors.featureAccent} accessible={false} />
+                  </Pressable>
+                ) : null}
               </View>
-              <Text accessibilityRole="header" style={styles.greeting}>
-                {profile ? `Welcome, ${profile.firstName}` : 'Explore countries'}
-              </Text>
               <Text accessibilityRole="header" style={styles.heroTitle}>Where to next?</Text>
+              <Text style={styles.introSubtitle}>Explore countries and save the places you want to remember.</Text>
             </View>
+            {connection === 'offline' ? <Text accessibilityLiveRegion="polite" style={styles.label}>Offline · Showing available destinations</Text> : null}
             {countries.length > 0 ? (
               <>
                 <Input
@@ -203,7 +224,7 @@ export function HomeScreen({ navigation }: HomeProps) {
                 {regions.length > 0 ? (
                   <RegionFilter regions={regions} selected={selectedRegion} onSelect={setRegion} />
                 ) : null}
-                {profile ? <DiscoveryGuide onSearch={() => searchField.current?.focus()} onOpenFavourites={() => navigation.navigate('Favourites')} /> : null}
+                {profile ? <DiscoveryGuide key={profile.id} ownerId={profile.id} onSearch={() => searchField.current?.focus()} onOpenFavourites={() => navigation.navigate('Favourites')} /> : null}
                 {!searchTerm && !selectedRegion ? (
                   <FeaturedDestinations countries={countries} onOpen={openCountry} />
                 ) : null}
@@ -227,21 +248,33 @@ export function HomeScreen({ navigation }: HomeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   screen: { padding: 0 },
   list: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   content: { flexGrow: 1 },
   header: { gap: lightTheme.spacing.md, marginBottom: lightTheme.spacing.lg },
-  intro: { gap: lightTheme.spacing.xs, paddingVertical: lightTheme.spacing.sm },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm, marginBottom: lightTheme.spacing.xs },
-  heroTitle: { ...lightTheme.typography.display, color: lightTheme.colors.primary },
-  heroBrand: { ...lightTheme.typography.label, color: lightTheme.colors.accent },
+  intro: { gap: lightTheme.spacing.sm, padding: lightTheme.spacing.lg, backgroundColor: lightTheme.colors.featureBackground, borderRadius: lightTheme.radii.lg },
+  introTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: lightTheme.spacing.sm },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm },
+  profileShortcut: {
+    minHeight: lightTheme.sizes.touchTarget, maxWidth: '100%', flexDirection: 'row', alignItems: 'center',
+    gap: lightTheme.spacing.xs, borderWidth: 1, borderColor: 'rgba(249, 251, 248, 0.45)',
+    borderRadius: lightTheme.radii.sm, paddingHorizontal: lightTheme.spacing.sm,
+  },
+  welcome: { ...lightTheme.typography.label, color: lightTheme.colors.featureAccent, flexShrink: 1 },
+  heroTitle: { ...lightTheme.typography.display, color: lightTheme.colors.featureText },
+  heroBrand: { ...lightTheme.typography.label, color: lightTheme.colors.featureText },
+  introSubtitle: { ...lightTheme.typography.supporting, color: lightTheme.colors.featureText },
   greeting: { ...lightTheme.typography.label, color: lightTheme.colors.text },
   featuredCard: {
     backgroundColor: lightTheme.colors.surface, borderRadius: lightTheme.radii.lg,
     borderWidth: 1, borderColor: lightTheme.colors.border, overflow: 'hidden',
   },
-  featuredPhoto: { width: '100%', aspectRatio: 1.8, backgroundColor: lightTheme.colors.border },
+  featuredPhoto: { width: '100%', aspectRatio: 2.15, backgroundColor: lightTheme.colors.border },
+  featuredArrow: {
+    position: 'absolute', top: 10, end: 10, width: 32, height: 32,
+    alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: lightTheme.colors.surface,
+  },
   featuredCaption: { padding: lightTheme.spacing.md, paddingRight: 64, minHeight: 64, gap: lightTheme.spacing.xs },
   featuredBookmark: { position: 'absolute', right: lightTheme.spacing.xs, bottom: lightTheme.spacing.xs },
   featuredPressed: { opacity: 0.76 },
@@ -259,11 +292,11 @@ const styles = StyleSheet.create({
     paddingVertical: lightTheme.spacing.xs,
     borderWidth: 1,
     borderColor: lightTheme.colors.border,
-    borderRadius: lightTheme.radii.sm,
+    borderRadius: 24,
     backgroundColor: lightTheme.colors.surface,
   },
   filterActive: { backgroundColor: lightTheme.colors.primary, borderColor: lightTheme.colors.primary },
   filterText: { ...lightTheme.typography.label, color: lightTheme.colors.primary },
   filterTextActive: { color: lightTheme.colors.surface },
   separator: { height: lightTheme.spacing.sm },
-});
+}));

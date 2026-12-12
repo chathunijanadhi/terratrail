@@ -10,6 +10,8 @@ The same built-in tool generated the [AtlasKeeps icon](assets/atlaskeeps-icon.pn
 
 The student provided the initial repository and README, selected which milestones to implement, and retained control over review, testing, staging, commits and pushes. Codex ran the automated checks recorded in [development status](docs/DEVELOPMENT_STATUS.md). The student’s own device verification and approval of this record are pending.
 
+Codex reviewed the Cloveleaf source archive and screenshots supplied by the student for design reference. It used general ideas about photo-backed forms, navigation and journal access to refine TerraTrail with its existing travel assets and independently implemented screen changes.
+
 ## Student correction applied during development
 
 - **Initial suggestion** — Codex suggested the commit subject `chore: configure TypeScript and ESLint`.

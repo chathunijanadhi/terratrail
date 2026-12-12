@@ -1,18 +1,27 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView, type SafeAreaViewProps } from 'react-native-safe-area-context';
 
-import { lightTheme } from '../theme/lightTheme';
+import { themedStyles } from '../theme/Appearance';
 import { useScreenGutter } from '../theme/useScreenGutter';
 
-export function Screen({ style, ...props }: SafeAreaViewProps) {
+export function Screen({ style, children, ...props }: SafeAreaViewProps) {
+  const styles = useStyles();
   const gutter = useScreenGutter();
-  return <SafeAreaView {...props} style={[styles.screen, { padding: gutter }, style]} />;
+  return <SafeAreaView {...props} style={[styles.screen, { padding: gutter }, style]}>
+    <View pointerEvents="none" accessible={false} style={styles.atmosphere}>
+      <View style={styles.glow} />
+    </View>
+    {children}
+  </SafeAreaView>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
+  atmosphere: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  glow: { position: 'absolute', top: -160, right: -100, width: 370, height: 370, borderRadius: 185,
+    backgroundColor: lightTheme.colors.aqua, opacity: 0.42 },
   screen: {
     flex: 1,
     backgroundColor: lightTheme.colors.background,
     backgroundImage: lightTheme.gradients.canvas,
   },
-});
+}));

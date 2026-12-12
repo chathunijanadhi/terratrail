@@ -1,8 +1,9 @@
+import { GlassLayer } from '../../shared/components/GlassLayer';
 import Feather from '@expo/vector-icons/Feather';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { lightTheme } from '../../shared/theme/lightTheme';
+import { themedStyles, useAppearance } from '../../shared/theme/Appearance';
 import { FavouriteButton } from '../favourites/FavouriteButton';
 import { CountryFlag } from './CountryFlag';
 import type { CountrySummary } from './types';
@@ -16,6 +17,8 @@ type CountryCardProps = {
 };
 
 export const CountryCard = memo(function CountryCard({ country, onPress, showFavouriteAction, noteSaved, photoSaved }: CountryCardProps) {
+  const styles = useStyles();
+  const {theme: lightTheme} = useAppearance();
   const { code, name, capital, region, flagUrl } = country;
   const details = [capital, region].filter(Boolean).join(' · ');
   const journalStatus = [noteSaved && 'Note saved', photoSaved && 'Photo saved'].filter(Boolean).join(', ');
@@ -25,6 +28,7 @@ export const CountryCard = memo(function CountryCard({ country, onPress, showFav
 
   return (
     <View style={styles.card}>
+        <GlassLayer />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -45,13 +49,13 @@ export const CountryCard = memo(function CountryCard({ country, onPress, showFav
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   card: {
     flexDirection: 'row',
     borderWidth: 1,
     borderColor: lightTheme.colors.border,
     borderRadius: lightTheme.radii.md,
-    backgroundColor: lightTheme.colors.surface,
+    backgroundColor: 'transparent',
     overflow: 'hidden',
   },
   openArea: {
@@ -60,8 +64,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: lightTheme.spacing.md,
-    minHeight: 72,
-    padding: lightTheme.spacing.md,
+    minHeight: 80,
+    padding: lightTheme.spacing.lg,
   },
   pressed: {
     backgroundColor: lightTheme.colors.background,
@@ -80,4 +84,4 @@ const styles = StyleSheet.create({
     color: lightTheme.colors.muted,
   },
   note: { ...lightTheme.typography.label, color: lightTheme.colors.accent },
-});
+}));

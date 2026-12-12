@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 
-import { lightTheme } from '../theme/lightTheme';
+import { themedStyles } from '../theme/Appearance';
 
 export function StatusMessage({ message }: { message: string }) {
+  const styles = useStyles();
   const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
@@ -34,6 +35,6 @@ export function StatusMessage({ message }: { message: string }) {
   return <Animated.Text accessibilityLiveRegion="polite" role="status" style={[styles.message, { opacity }]}>{message}</Animated.Text>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(lightTheme => StyleSheet.create({
   message: { ...lightTheme.typography.label, color: lightTheme.colors.primary },
-});
+}));

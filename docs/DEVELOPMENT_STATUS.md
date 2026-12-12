@@ -498,3 +498,12 @@ Status: Awaiting student review.
 - Enabled file selection, draft preview, save, replacement, removal and Favourites thumbnails on web. Browser images are resized and encoded as JPEG, then stored in IndexedDB under the signed-in account. Android and iOS keep their existing camera, gallery and filesystem implementation.
 - Browser attachments are local to the current browser and site. To test, save a country, choose and save a photo, refresh, sign back in with the same account, then verify preview, replacement and removal.
 - All 139 tests across 19 suites passed, including IndexedDB save, account isolation, deletion and retry tests. ESLint, the TypeScript source check and `git diff --check` passed. Expo exported Web, Android and iOS bundles. A live browser upload and a physical-device camera check remain pending.
+
+## Reference-guided interface refresh
+
+Status: Awaiting student review.
+
+- Reviewed the supplied Cloveleaf archive as a design reference. TerraTrail uses its own travel photography, glass account panels, clearer action hierarchy, a labelled tab bar, and consistent destination and journal headers across Login, Registration, Home, Details, Favourites, Journal and Profile.
+- Added a **Use demo account** action that fills the public DummyJSON credentials. Selecting **Sign in** submits the form through the existing DummyJSON flow. An explicitly configured classroom account still uses manual entry. Registration explains the existing temporary profile behaviour.
+- All 142 Jest tests across 21 suites passed, including demo autofill and submit, session restoration, favourite storage and journal editing. ESLint, the TypeScript source check and `git diff --check` passed. Expo exported web, Android and iOS bundles. A live DummyJSON sign-in and visual browser and device checks remain pending.
+- For manual review, run `npx expo start --web --clear`. Verify Login at phone and desktop widths. Sign in, open a featured country, save it, open its journal from Favourites, and switch between Light and Dark in Profile. Check the forms with the keyboard open and test camera capture in Expo Go.
