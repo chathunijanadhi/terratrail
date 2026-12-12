@@ -75,7 +75,7 @@ const persistChange = (change: FavouriteChange, obsoletePhoto?: string): Favouri
     return false;
   }
   if (obsoletePhoto && !entries.some((entry) => entry.photoFilename === obsoletePhoto)) {
-    discardSavedJournalPhoto(ownerId, obsoletePhoto);
+    await discardSavedJournalPhoto(ownerId, obsoletePhoto);
   }
   dispatch(changeFinished({ generation, saved: true }));
   return true;
@@ -143,7 +143,7 @@ export const saveFavouritePhoto = (scope: PhotoJournalScope, draft: JournalPhoto
         return false;
       } finally {
         if (filename && !committed) {
-          discardSavedJournalPhoto(scope.ownerId, filename);
+          await discardSavedJournalPhoto(scope.ownerId, filename);
         }
       }
     });

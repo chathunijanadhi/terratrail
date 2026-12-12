@@ -490,3 +490,11 @@ Status: Awaiting student review.
 - For visual review, run `npx expo start --web --clear` and try Login, Registration and Home at 360 × 800 and a wider viewport. In Expo Go, check opening the forms with the keyboard visible and browse the featured cards.
 
 Next milestone after review: R06, the country details redesign.
+
+### R07 follow-up — Browser travel photo attachments
+
+Status: Awaiting student review.
+
+- Enabled file selection, draft preview, save, replacement, removal and Favourites thumbnails on web. Browser images are resized and encoded as JPEG, then stored in IndexedDB under the signed-in account. Android and iOS keep their existing camera, gallery and filesystem implementation.
+- Browser attachments are local to the current browser and site. To test, save a country, choose and save a photo, refresh, sign back in with the same account, then verify preview, replacement and removal.
+- All 139 tests across 19 suites passed, including IndexedDB save, account isolation, deletion and retry tests. ESLint, the TypeScript source check and `git diff --check` passed. Expo exported Web, Android and iOS bundles. A live browser upload and a physical-device camera check remain pending.

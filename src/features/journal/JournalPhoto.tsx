@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useAppSelector, useAppStore } from '../../app/hooks';
@@ -10,7 +10,8 @@ import { lightTheme } from '../../shared/theme/lightTheme';
 import { selectCanChangeFavourites, selectFavouriteEntry } from '../favourites/favouritesSlice';
 import { removeFavouritePhoto, saveFavouritePhoto, type PhotoJournalScope } from '../favourites/favouritesSync';
 import { pickJournalPhoto, type PhotoPickIssue, type PhotoSource } from './photoPicker';
-import { discardJournalPhotoDraft, getSavedJournalPhotoUri, storeJournalPhotoDraft, type JournalPhotoDraft } from './photoStorage';
+import { discardJournalPhotoDraft, storeJournalPhotoDraft, type JournalPhotoDraft } from './photoStorage';
+import { useSavedJournalPhoto } from './useSavedJournalPhoto';
 
 function discardQuietly(draft: JournalPhotoDraft | null) {
   if (draft) {
@@ -35,10 +36,8 @@ function PhotoControls({ savedFilename, ...scope }: PhotoJournalScope & { savedF
   const [issue, setIssue] = useState<PhotoPickIssue>();
   const [brokenFilename, setBrokenFilename] = useState<string>();
   const [brokenDraft, setBrokenDraft] = useState<string>();
-  const savedUri = useMemo(
-    () => savedFilename ? getSavedJournalPhotoUri(ownerId, savedFilename) : null,
-    [ownerId, savedFilename],
-  );
+  const savedUri = useSavedJournalPhoto(ownerId, savedFilename);
+  const web = Platform.OS === 'web';
 
   useEffect(() => {
     active.current = true;
@@ -196,7 +195,7 @@ function PhotoControls({ savedFilename, ...scope }: PhotoJournalScope & { savedF
           <Text style={styles.body}>This draft is discarded when you leave this screen.</Text>
         </>
       ) : savedFilename ? (
-        savedUri && brokenFilename !== savedFilename ? (
+        savedUri === undefined ? <LoadingState label="Loading saved photo…" /> : savedUri && brokenFilename !== savedFilename ? (
           <Image
             key={savedFilename}
             source={{ uri: savedUri }}
@@ -217,7 +216,7 @@ function PhotoControls({ savedFilename, ...scope }: PhotoJournalScope & { savedF
           </Text>
         )
       ) : (
-        <Text style={styles.body}>Take a camera photo or choose one from your gallery.</Text>
+        <Text style={styles.body}>{web ? 'Choose a photo from your device. It will be saved in this browser.' : 'Take a camera photo or choose one from your gallery.'}</Text>
       )}
       {activity ? <LoadingState label={activity} /> : null}
       {issue ? (
@@ -230,8 +229,8 @@ function PhotoControls({ savedFilename, ...scope }: PhotoJournalScope & { savedF
         {draft ? (
           <Button label="Save photo" disabled={Boolean(activity) || !canChange || brokenDraft === draft.filename} onPress={() => { void save(); }} />
         ) : null}
-        <Button label={draft || savedFilename ? 'Retake photo' : 'Take photo'} variant={draft ? 'secondary' : 'primary'} disabled={Boolean(activity)} onPress={() => { void choosePhoto('camera'); }} />
-        <Button label={draft || savedFilename ? 'Choose another photo' : 'Choose from gallery'} variant="secondary" disabled={Boolean(activity)} onPress={() => { void choosePhoto('gallery'); }} />
+        {!web ? <Button label={draft || savedFilename ? 'Retake photo' : 'Take photo'} variant={draft ? 'secondary' : 'primary'} disabled={Boolean(activity)} onPress={() => { void choosePhoto('camera'); }} /> : null}
+        <Button label={draft || savedFilename ? 'Choose another photo' : web ? 'Choose a photo' : 'Choose from gallery'} variant={web && !draft ? 'primary' : 'secondary'} disabled={Boolean(activity)} onPress={() => { void choosePhoto('gallery'); }} />
         {draft ? <Button label="Discard photo draft" variant="secondary" disabled={Boolean(activity)} onPress={discard} /> : null}
         {!draft && savedFilename ? (
           <Button label="Remove photo" variant="secondary" disabled={Boolean(activity) || !canChange} onPress={() => { void remove(); }} />
@@ -247,14 +246,6 @@ export function JournalPhoto({ countryCode }: { countryCode: string }) {
 
   if (favourites.status !== 'ready' || !entry) {
     return null;
-  }
-  if (Platform.OS === 'web') {
-    return (
-      <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.title}>Travel photo</Text>
-        <Text style={styles.body}>Open TerraTrail on Android or iOS to view or attach your travel photo. You can still edit your note in the browser.</Text>
-      </View>
-    );
   }
   return (
     <PhotoControls

@@ -31,6 +31,8 @@ For an optional Expo Go demo alias, copy [.env.example](.env.example) to `.env` 
 3. Tap **Take photo** or **Choose from gallery**. Grant camera access if you want to take a picture. The system gallery picker grants access to the image you select. If camera access is permanently denied, use **Open Settings**, or use the gallery instead.
 4. Preview the draft, then tap **Save photo**. Save another photo to replace it, or tap **Remove photo** to delete the attachment. Leaving Details discards an unsaved draft. Removing a favourite with a note or photo asks for confirmation.
 
+In the web preview, use **Choose a photo** to select a local image. IndexedDB keeps saved photos in that browser and site. After refreshing, sign in with the same account to see them again. Clearing site data removes browser photos. The browser preview uses file selection, while Android and iOS also support camera capture.
+
 ## Architecture
 
 | Area | Implementation |
@@ -39,7 +41,7 @@ For an optional Expo Go demo alias, copy [.env.example](.env.example) to `.env` 
 | Authentication | React Hook Form and Zod validate input. DummyJSON handles demo login, profile lookup and token refresh. Expo SecureStore persists the token pair. See [auth service](src/features/auth/authService.ts) and [session storage](src/features/auth/sessionStorage.ts). |
 | Country discovery | RTK Query shares cached results by endpoint and country code and exposes loading, error and retry states. Home requests a projected list. Details requests a separate record by ISO alpha-2 code. The mapper validates provider data before it reaches the UI. See [country API](src/features/countries/countriesApi.ts). |
 | Favourites and notes | Redux Toolkit holds the active account’s favourites. Versioned AsyncStorage records hold snapshots, notes, and relative photo filenames per account. Sign-out clears the visible collection. See [favourites storage](src/features/favourites/favouritesStorage.ts). |
-| Photo attachments | Expo ImagePicker selects or captures an image. ImageManipulator normalizes it to JPEG. Expo FileSystem saves it under an app-private per-account directory. Replacement verifies the copy and saves its filename before deleting the previous photo. See [photo storage](src/features/journal/photoStorage.ts) and [favourites sync](src/features/favourites/favouritesSync.ts). |
+| Photo attachments | Expo ImagePicker selects an image. Android and iOS also support camera capture and save the normalized JPEG in an app-private account directory. Web converts the image to JPEG with a canvas and saves it in IndexedDB. Replacement saves the new image and its reference before deleting the previous photo. See [native storage](src/features/journal/photoStorage.ts), [web storage](src/features/journal/photoStorage.web.ts) and [favourites sync](src/features/favourites/favouritesSync.ts). |
 | UI and checks | Shared light theme, Feather icons, labelled controls, responsive journal actions, and Jest with React Native Testing Library. |
 
 The assignment suggests REST Countries. TerraTrail uses countries.dev because it provides the projected list and alpha-2 detail endpoints over HTTPS without an API key. The earlier live smoke test returned 250 unique country codes and a separate Sri Lanka detail record. [countries.dev documentation](https://countries.dev/docs) · [REST Countries API](https://restcountries.com/) · [Development results](docs/DEVELOPMENT_STATUS.md)

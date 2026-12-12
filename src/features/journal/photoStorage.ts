@@ -8,7 +8,7 @@ const maxEdge = 1600;
 const maxBytes = 3 * 1024 * 1024;
 const draftName = /^photo-[A-Za-z0-9_-]{21}\.jpg$/;
 const sweptOwners = new Set<number>();
-const pendingPhotoOperations = new Map<number, Promise<void>>();
+export { serializeJournalPhotos } from './photoQueue';
 
 export type JournalPhotoDraft = { ownerId: number; filename: string; uri: string };
 
@@ -177,17 +177,4 @@ export function reconcileSavedJournalPhotos(ownerId: number, retained: ReadonlyS
   } catch {
     // Unavailable file storage must not prevent journal metadata from loading.
   }
-}
-
-// A sign-in read and its cleanup wait for any in-flight attachment change for that account.
-export function serializeJournalPhotos<T>(ownerId: number, operation: () => Promise<T>): Promise<T> {
-  const result = (pendingPhotoOperations.get(ownerId) ?? Promise.resolve()).then(operation);
-  const settled = result.then(() => undefined, () => undefined);
-  pendingPhotoOperations.set(ownerId, settled);
-  void settled.then(() => {
-    if (pendingPhotoOperations.get(ownerId) === settled) {
-      pendingPhotoOperations.delete(ownerId);
-    }
-  });
-  return result;
 }

@@ -1,7 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 export type PhotoSource = 'camera' | 'gallery';
-export type PickedPhoto = Pick<ImagePicker.ImagePickerAsset, 'uri' | 'width' | 'height'>;
+export type PickedPhoto = Pick<ImagePicker.ImagePickerAsset, 'uri' | 'width' | 'height' | 'file'>;
 export type PhotoPickIssue = { message: string; offerSettings?: boolean };
 
 type PhotoPickResult =
@@ -23,23 +24,29 @@ function selection(result: ImagePicker.ImagePickerResult): PhotoPickResult {
     return { status: 'cancelled' };
   }
   const asset = result.assets[0];
+  const web = Platform.OS === 'web';
+  if (web && asset?.uri.startsWith('blob:')) {
+    URL.revokeObjectURL(asset.uri);
+  }
   if (!asset || (asset.type && asset.type !== 'image') ||
-      !/^(file|content):\/\//.test(asset.uri) ||
+      !(web ? asset.file : /^(file|content):\/\//.test(asset.uri)) ||
       !Number.isSafeInteger(asset.width) || asset.width < 1 ||
       !Number.isSafeInteger(asset.height) || asset.height < 1) {
     return { status: 'error', issue: { message: 'This image could not be opened. Choose another photo.' } };
   }
   const { uri, width, height } = asset;
-  return { status: 'selected', photo: { uri, width, height } };
+  return { status: 'selected', photo: web ? { uri, width, height, file: asset.file } : { uri, width, height } };
 }
 
 export async function pickJournalPhoto(source: PhotoSource): Promise<PhotoPickResult> {
-  if (source === 'gallery') {
+  if (source === 'gallery' || Platform.OS === 'web') {
     // The native image-only system picker grants access to the selected image.
     try {
       return selection(await ImagePicker.launchImageLibraryAsync(imageOptions));
     } catch {
-      return { status: 'error', issue: { message: 'Could not open the photo library. Try again or use the camera.' } };
+      return { status: 'error', issue: { message: Platform.OS === 'web'
+        ? 'Could not open the file picker. Try again.'
+        : 'Could not open the photo library. Try again or use the camera.' } };
     }
   }
 

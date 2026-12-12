@@ -4,7 +4,7 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback } from 'react';
-import { FlatList, Platform, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { closePreview } from '../../app/store';
@@ -16,7 +16,7 @@ import { lightTheme } from '../../shared/theme/lightTheme';
 import { useScreenGutter } from '../../shared/theme/useScreenGutter';
 import { selectAuthProfile, selectAuthStatus } from '../auth/authSlice';
 import { CountryCard } from '../countries/CountryCard';
-import { getSavedJournalPhotoUri } from '../journal/photoStorage';
+import { useSavedJournalPhoto } from '../journal/useSavedJournalPhoto';
 import { FavouritesStatus } from './FavouritesStatus';
 import { selectFavouriteEntries, selectFavouritesStatus } from './favouritesSlice';
 import type { FavouriteEntry } from './types';
@@ -30,6 +30,11 @@ function Separator() {
   return <View style={styles.separator} />;
 }
 
+function JournalThumbnail({ ownerId, filename }: { ownerId?: number; filename?: string }) {
+  const uri = useSavedJournalPhoto(ownerId, filename);
+  return uri ? <Image source={{ uri }} cachePolicy="none" contentFit="cover" style={styles.thumbnail} accessible={false} /> : null;
+}
+
 export function FavouritesScreen({ navigation }: FavouritesProps) {
   const gutter = useScreenGutter();
   const ownerId = useAppSelector(selectAuthProfile)?.id;
@@ -37,9 +42,6 @@ export function FavouritesScreen({ navigation }: FavouritesProps) {
     navigation.navigate('CountryDetails', { countryCode });
   }, [navigation]);
   const renderFavourite = useCallback<ListRenderItem<FavouriteEntry>>(({ item }) => {
-    const thumbnail = Platform.OS !== 'web' && ownerId && item.photoFilename
-      ? getSavedJournalPhotoUri(ownerId, item.photoFilename)
-      : null;
     return (
       <View style={styles.entry}>
         <CountryCard
@@ -51,7 +53,7 @@ export function FavouritesScreen({ navigation }: FavouritesProps) {
         />
         <View style={styles.journalPreview}>
           <View style={styles.previewRow}>
-            {thumbnail ? <Image source={{ uri: thumbnail }} cachePolicy="none" contentFit="cover" style={styles.thumbnail} accessible={false} /> : null}
+            <JournalThumbnail ownerId={ownerId} filename={item.photoFilename} />
             <Text numberOfLines={2} style={styles.previewText}>
               {item.note || (item.photoFilename ? 'Travel photo saved' : 'No journal entries yet')}
             </Text>

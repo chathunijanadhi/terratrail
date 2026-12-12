@@ -67,14 +67,22 @@ test('shows photo actions only for a signed-in account’s saved country', async
   expect(screen.queryByRole('button', { name: 'Choose from gallery' })).toBeNull();
 });
 
-test('explains the browser photo limitation without invoking the native picker or file lookup', async () => {
+test('allows browser file selection and saving without exposing the native camera', async () => {
   jest.replaceProperty(Platform, 'OS', 'web');
-  await openPhotoControls(first.filename);
+  jest.mocked(pickJournalPhoto).mockResolvedValueOnce({ status: 'selected', photo: picked });
+  jest.mocked(storeJournalPhotoDraft).mockResolvedValueOnce(first);
+  jest.mocked(prepareSavedJournalPhoto).mockResolvedValueOnce(second.filename);
+  jest.mocked(getSavedJournalPhotoUri).mockReturnValue(second.uri);
+  const user = userEvent.setup();
+  await openPhotoControls();
 
-  expect(await screen.findByText(/You can still edit your note in the browser/)).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Choose another photo' })).toBeNull();
-  expect(pickJournalPhoto).not.toHaveBeenCalled();
-  expect(getSavedJournalPhotoUri).not.toHaveBeenCalled();
+  await user.press(await screen.findByRole('button', { name: 'Choose a photo' }));
+  expect(screen.queryByRole('button', { name: 'Take photo' })).toBeNull();
+  expect(pickJournalPhoto).toHaveBeenCalledWith('gallery');
+  expect(await screen.findByLabelText('Travel photo draft')).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Save photo' }));
+  expect(await screen.findByLabelText('Saved travel photo')).toBeOnTheScreen();
+  expect(await readFavourites(1)).toEqual([expect.objectContaining({ note: saved.note, photoFilename: second.filename })]);
 });
 
 test('preserves the current draft on cancel or failure and cleans up after a successful replacement', async () => {
