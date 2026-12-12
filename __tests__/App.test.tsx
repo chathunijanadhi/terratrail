@@ -138,7 +138,7 @@ test('validates the saved session before opening Home and clears it on sign-out'
   expect(store.getState().auth).toEqual({ status: 'signed-in', profile });
 
   await user.press(screen.getByRole('button', { name: 'Sign out' }));
-  expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
   expect(remove).toHaveBeenCalledTimes(2);
   expect(remove).toHaveBeenLastCalledWith('terratrail.auth.tokens.v1', expect.any(Object));
   expect(store.getState().auth).toEqual({ status: 'signed-out' });
@@ -212,12 +212,12 @@ test('opens the registration form from Login and returns to Login', async () => 
   const user = userEvent.setup();
   await render(<App />);
 
-  expect(screen.getByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
   await user.press(screen.getByRole('link', { name: 'Create an account' }));
-  expect(await screen.findByRole('header', { name: 'Create an account' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Start your journey.' })).toBeOnTheScreen();
   expect(screen.getByText(/DummyJSON simulates registration/)).toBeOnTheScreen();
   await user.press(screen.getByRole('link', { name: 'Back to sign in' }));
-  expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
 });
 
 test('validates registration, then returns to Login after a successful simulation', async () => {
@@ -252,7 +252,7 @@ test('validates registration, then returns to Login after a successful simulatio
   expect(await screen.findByRole('alert', {
     name: 'Simulated registration complete. Sign in with the DummyJSON demo account below.',
   })).toBeOnTheScreen();
-  expect(screen.getByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
   expect(screen.queryByLabelText('Confirm password')).toBeNull();
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   expect(store.getState().auth).toEqual({ status: 'signed-out' });
@@ -272,6 +272,34 @@ test('reports a registration error and retains the form for retry', async () => 
   expect(screen.getByLabelText('Email')).toHaveDisplayValue(registration.email);
   expect(screen.getByRole('button', { name: 'Register' })).toBeEnabled();
   expect(store.getState().auth).toEqual({ status: 'signed-out' });
+});
+
+test('fills a suggested registration username and keeps it editable', async () => {
+  const user = userEvent.setup();
+  await render(<App />);
+  await user.press(await screen.findByRole('link', { name: 'Create an account' }));
+  await fireEvent.changeText(screen.getByLabelText('First name'), 'Émilie');
+  await fireEvent.changeText(screen.getByLabelText('Last name'), 'Jones');
+  await user.press(screen.getByRole('button', { name: 'emilie_jones' }));
+  expect(screen.getByLabelText('Username')).toHaveDisplayValue('emilie_jones');
+  await fireEvent.changeText(screen.getByLabelText('Username'), 'explorer');
+  expect(screen.getByLabelText('Username')).toHaveDisplayValue('explorer');
+});
+
+test('opens the API-backed details screen from a featured destination', async () => {
+  jest.mocked(fetch).mockResolvedValueOnce(json([
+    ...countryList, { alpha2Code: 'JP', name: 'Japan', capital: 'Tokyo', region: 'Asia' },
+  ]));
+  const user = userEvent.setup();
+  await render(<App />);
+  await user.press(await screen.findByRole('button', { name: 'Preview main tabs' }));
+  const featuredCountry = { name: 'Explore featured destination: Sri Lanka' };
+  expect(await screen.findByRole('button', featuredCountry)).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Search countries'), 'Japan');
+  expect(screen.queryByRole('header', { name: 'Featured destinations' })).toBeNull();
+  await user.press(screen.getByRole('button', { name: 'Clear search' }));
+  await user.press(await screen.findByRole('button', featuredCountry));
+  expect(await screen.findByRole('header', { name: 'Sri Lanka' })).toBeOnTheScreen();
 });
 
 test('shows field errors and keeps Login open when DummyJSON rejects credentials', async () => {
@@ -560,7 +588,7 @@ test('keeps the signed-out navigator locked without explicit development preview
   store.dispatch(openPreview());
   await render(<App />);
 
-  expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Preview main tabs' })).toBeNull();
   expect(screen.queryByLabelText('Home')).toBeNull();
 });
@@ -576,7 +604,7 @@ test('switches to Favourites and exits the preview from Profile', async () => {
   expect(await screen.findByText('Sri Lanka')).toBeOnTheScreen();
   await user.press(screen.getByLabelText('Profile'));
   await user.press(await screen.findByRole('button', { name: 'Exit navigation preview' }));
-  expect(await screen.findByRole('header', { name: 'TerraTrail' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
   expect(screen.queryByLabelText('Profile')).toBeNull();
 });
 

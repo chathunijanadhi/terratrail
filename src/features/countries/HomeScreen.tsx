@@ -1,20 +1,25 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import Feather from '@expo/vector-icons/Feather';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Image } from 'expo-image';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem } from 'react-native';
 
 import { useAppSelector } from '../../app/hooks';
 import { appName } from '../../shared/brand';
 import type { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/components/FeedbackStates';
 import { Input } from '../../shared/components/Input';
+import { BrandMark } from '../../shared/components/BrandMark';
 import { Screen } from '../../shared/components/Screen';
-import { TravelHero } from '../../shared/components/TravelHero';
+import { IconButton } from '../../shared/components/IconButton';
+import { featuredDestinations } from '../../shared/travelPhotography';
 import { lightTheme } from '../../shared/theme/lightTheme';
 import { useScreenGutter } from '../../shared/theme/useScreenGutter';
 import { selectAuthProfile } from '../auth/authSlice';
 import { FavouritesStatus } from '../favourites/FavouritesStatus';
+import { FavouriteButton } from '../favourites/FavouriteButton';
 import { CountryCard } from './CountryCard';
 import { DiscoveryGuide } from './DiscoveryGuide';
 import { getCountryErrorMessage, useGetCountriesQuery } from './countriesApi';
@@ -64,6 +69,48 @@ function RegionFilter({ regions, selected, onSelect }: {
 
 function CountrySeparator() {
   return <View style={styles.separator} />;
+}
+
+function FeaturedDestinations({ countries, onOpen }: {
+  countries: CountrySummary[];
+  onOpen: (code: string) => void;
+}) {
+  const gutter = useScreenGutter();
+  const { width } = useWindowDimensions();
+  const cardWidth = Math.max(160, Math.min(width - gutter * 2 - 24, 400));
+  const destinations = featuredDestinations.flatMap(({ code, photo }) => {
+    const country = countries.find((item) => item.code === code);
+    return country ? [{ country, photo }] : [];
+  });
+
+  if (destinations.length < 2) return null;
+
+  return (
+    <View style={styles.filters}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>Featured destinations</Text>
+      <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regions}>
+        {destinations.map(({ country, photo }) => (
+          <View key={country.code} style={[styles.featuredCard, { width: cardWidth }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Explore featured destination: ${country.name}`}
+              onPress={() => onOpen(country.code)}
+              style={({ pressed }) => [pressed && styles.featuredPressed]}
+            >
+              <Image source={photo.source} accessible={false} style={styles.featuredPhoto} contentFit="cover" />
+              <View style={styles.featuredCaption}>
+                <Text style={styles.sectionTitle}>{country.name}</Text>
+                <Text style={styles.greeting}>{[country.capital, country.region].filter(Boolean).join(' · ')}</Text>
+              </View>
+            </Pressable>
+            <View style={styles.featuredBookmark}>
+              <FavouriteButton country={country} compact />
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
 }
 
 export function HomeScreen({ navigation }: HomeProps) {
@@ -129,12 +176,16 @@ export function HomeScreen({ navigation }: HomeProps) {
         style={styles.list}
         ListHeaderComponent={(
           <View style={styles.header}>
-            <TravelHero>
-              <Text style={styles.heroBrand}>{appName}</Text>
-              <Text accessibilityRole="header" style={styles.heroTitle}>
+            <View style={styles.intro}>
+              <View style={styles.brand}>
+                <BrandMark />
+                <Text style={styles.heroBrand}>{appName}</Text>
+              </View>
+              <Text accessibilityRole="header" style={styles.greeting}>
                 {profile ? `Welcome, ${profile.firstName}` : 'Explore countries'}
               </Text>
-            </TravelHero>
+              <Text accessibilityRole="header" style={styles.heroTitle}>Where to next?</Text>
+            </View>
             {countries.length > 0 ? (
               <>
                 <Input
@@ -146,16 +197,16 @@ export function HomeScreen({ navigation }: HomeProps) {
                   returnKeyType="search"
                   autoCapitalize="none"
                   autoCorrect={false}
+                  leading={<Feather name="search" size={lightTheme.sizes.icon} color={lightTheme.colors.muted} accessible={false} />}
+                  accessory={search ? <IconButton inline icon="x" label="Clear search" onPress={() => setSearch('')} /> : undefined}
                 />
-                {search ? (
-                  <Pressable accessibilityRole="button" onPress={() => setSearch('')} style={styles.clear}>
-                    <Text style={styles.clearLabel}>Clear search</Text>
-                  </Pressable>
-                ) : null}
                 {regions.length > 0 ? (
                   <RegionFilter regions={regions} selected={selectedRegion} onSelect={setRegion} />
                 ) : null}
                 {profile ? <DiscoveryGuide onSearch={() => searchField.current?.focus()} onOpenFavourites={() => navigation.navigate('Favourites')} /> : null}
+                {!searchTerm && !selectedRegion ? (
+                  <FeaturedDestinations countries={countries} onOpen={openCountry} />
+                ) : null}
                 <View style={styles.listHeading}>
                   <Text accessibilityRole="header" style={styles.sectionTitle}>Destinations</Text>
                   <Text accessibilityLiveRegion="polite" style={styles.label}>
@@ -181,10 +232,19 @@ const styles = StyleSheet.create({
   list: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   content: { flexGrow: 1 },
   header: { gap: lightTheme.spacing.md, marginBottom: lightTheme.spacing.lg },
-  heroTitle: { ...lightTheme.typography.display, color: lightTheme.colors.surface },
-  heroBrand: { ...lightTheme.typography.label, color: lightTheme.colors.mint },
-  clear: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
-  clearLabel: { ...lightTheme.typography.label, color: lightTheme.colors.accent },
+  intro: { gap: lightTheme.spacing.xs, paddingVertical: lightTheme.spacing.sm },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm, marginBottom: lightTheme.spacing.xs },
+  heroTitle: { ...lightTheme.typography.display, color: lightTheme.colors.primary },
+  heroBrand: { ...lightTheme.typography.label, color: lightTheme.colors.accent },
+  greeting: { ...lightTheme.typography.label, color: lightTheme.colors.text },
+  featuredCard: {
+    backgroundColor: lightTheme.colors.surface, borderRadius: lightTheme.radii.lg,
+    borderWidth: 1, borderColor: lightTheme.colors.border, overflow: 'hidden',
+  },
+  featuredPhoto: { width: '100%', aspectRatio: 1.8, backgroundColor: lightTheme.colors.border },
+  featuredCaption: { padding: lightTheme.spacing.md, paddingRight: 64, minHeight: 64, gap: lightTheme.spacing.xs },
+  featuredBookmark: { position: 'absolute', right: lightTheme.spacing.xs, bottom: lightTheme.spacing.xs },
+  featuredPressed: { opacity: 0.76 },
   listHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: lightTheme.spacing.sm },
   sectionTitle: { ...lightTheme.typography.heading, color: lightTheme.colors.primary },
   label: { ...lightTheme.typography.label, color: lightTheme.colors.text },

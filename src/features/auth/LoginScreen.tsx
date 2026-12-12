@@ -13,8 +13,8 @@ import type { AuthStackParamList } from '../../navigation/types';
 import { Button } from '../../shared/components/Button';
 import { BrandMark } from '../../shared/components/BrandMark';
 import { Input } from '../../shared/components/Input';
-import { TravelHero } from '../../shared/components/TravelHero';
 import { lightTheme } from '../../shared/theme/lightTheme';
+import { travelPhotos } from '../../shared/travelPhotography';
 import { AuthFormLayout } from './AuthFormLayout';
 import { AuthServiceError, login } from './authService';
 import { selectAuthStatus, selectSessionExpired, signInFailed, signInStarted, signInSucceeded } from './authSlice';
@@ -82,15 +82,13 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<AuthSt
   const toggleLabel = passwordVisible ? 'Hide password' : 'Show password';
 
   return (
-    <AuthFormLayout centered>
+    <AuthFormLayout
+      photo={travelPhotos.ella}
+      photoContent={<View style={styles.brandRow}><BrandMark /><Text style={styles.wordmark}>{appName}</Text></View>}
+    >
       <View style={styles.brand}>
-        <TravelHero compact>
-          <View style={styles.brandRow}>
-            <BrandMark />
-            <Text accessibilityRole="header" style={styles.title}>{appName}</Text>
-          </View>
-          <Text style={styles.heroDescription}>Discover countries. Keep a travel journal.</Text>
-        </TravelHero>
+        <Text accessibilityRole="header" accessibilityLabel="Welcome back to TerraTrail" style={styles.title}>Welcome back.</Text>
+        <Text style={styles.description}>Your next adventure awaits.</Text>
       </View>
 
       {route.params?.registrationComplete ? (
@@ -217,23 +215,17 @@ const styles = StyleSheet.create({
   },
   title: {
     ...lightTheme.typography.display,
-    color: lightTheme.colors.surface,
+    color: lightTheme.colors.primary,
     flexShrink: 1,
   },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm },
-  heroDescription: { ...lightTheme.typography.body, color: lightTheme.colors.surface },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm, paddingEnd: lightTheme.spacing.md, backgroundColor: lightTheme.colors.primary, borderRadius: lightTheme.radii.sm },
+  wordmark: { ...lightTheme.typography.label, color: lightTheme.colors.surface },
   description: {
     ...lightTheme.typography.body,
     color: lightTheme.colors.muted,
   },
   form: {
     gap: lightTheme.spacing.md,
-    backgroundColor: lightTheme.colors.glassSurface,
-    borderRadius: lightTheme.radii.md,
-    borderWidth: 1,
-    borderColor: lightTheme.colors.border,
-    padding: lightTheme.spacing.md,
-    ...lightTheme.elevation.low,
   },
   notice: {
     ...lightTheme.typography.body,

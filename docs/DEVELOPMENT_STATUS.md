@@ -479,4 +479,14 @@ Status: Awaiting student review.
 - Chrome automation was unavailable. For visual review, start a fresh session with `npx expo start --web --clear` from this repository. In Chrome device mode at 360 × 800 and 412 × 915, check Login branding, sign in, test zero, one and multiple search results, and open a saved country's journal. Verify photo capture and restart persistence on a physical Android or iOS device.
 - All 135 tests in 18 suites, lint, TypeScript and `git diff --check` passed. A fresh Metro server started with `--clear` returned HTTP 200 for the page and web bundle, and the bundle contained the R01 branding and browser journal message.
 
-Next milestone after review: R02, immersive photographic Login.
+## R02–R05 — Photographic Login, Registration and Home
+
+Status: Awaiting student review.
+
+- Login and Registration share a scrollable, responsive layout with full-width photography. Registration suggests editable usernames from the entered names and retains existing validation, password confirmation and simulated sign-up.
+- Home uses a compact greeting, search with an inline clear action, horizontal region filters and featured destination cards backed by country records. Featured cards preserve the existing detail and bookmark actions and give way to search and region results.
+- Four bundled photos cover Ella, Lago di Braies, Sigiriya and Mount Fuji. [Photo credits](PHOTO_CREDITS.md) records each source and license.
+- All 137 tests across 18 suites, ESLint and the TypeScript source check passed. Expo exported Android, iOS and web bundles containing all four photos. Browser visual inspection was unavailable, and physical-device review is pending.
+- For visual review, run `npx expo start --web --clear` and try Login, Registration and Home at 360 × 800 and a wider viewport. In Expo Go, check opening the forms with the keyboard visible and browse the featured cards.
+
+Next milestone after review: R06, the country details redesign.

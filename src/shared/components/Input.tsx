@@ -7,12 +7,14 @@ type InputProps = ComponentPropsWithRef<typeof TextInput> & {
   label: string;
   error?: string;
   accessory?: ReactNode;
+  leading?: ReactNode;
 };
 
 export function Input({
   label,
   error,
   accessory,
+  leading,
   editable = true,
   readOnly,
   accessibilityLabel = label,
@@ -37,6 +39,7 @@ export function Input({
         focused && isEditable && styles.focused,
         error && styles.invalid,
       ]}>
+        {leading ? <View style={styles.leading}>{leading}</View> : null}
         <TextInput
           {...inputProps}
           accessibilityLabel={accessibilityLabel}
@@ -52,7 +55,7 @@ export function Input({
             setFocused(false);
             onBlur?.(event);
           }}
-          style={[styles.input, style, !isEditable && styles.disabledText]}
+          style={[styles.input, leading ? styles.inputWithLeading : undefined, style, !isEditable && styles.disabledText]}
         />
         {accessory}
       </View>
@@ -89,6 +92,8 @@ const styles = StyleSheet.create({
   focused: {
     borderColor: lightTheme.colors.accent,
   },
+  leading: { paddingStart: lightTheme.spacing.md },
+  inputWithLeading: { paddingStart: lightTheme.spacing.sm },
   disabled: {
     backgroundColor: lightTheme.interaction.disabledSurface,
   },

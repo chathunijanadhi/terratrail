@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useRef } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useRef, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Keyboard, Pressable, StyleSheet, Text, View, type TextInputProps } from 'react-native';
 
 import type { AuthStackParamList } from '../../navigation/types';
 import { Button } from '../../shared/components/Button';
 import { Input } from '../../shared/components/Input';
+import { IconButton } from '../../shared/components/IconButton';
 import { lightTheme } from '../../shared/theme/lightTheme';
+import { travelPhotos } from '../../shared/travelPhotography';
 import { AuthFormLayout } from './AuthFormLayout';
 import { AuthServiceError, register } from './authService';
 import { registerSchema, type RegisterValues } from './schemas';
@@ -29,12 +31,14 @@ const fields: readonly RegistrationField[] = [
 
 export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Register'>) {
   const submissionPending = useRef(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const {
     control,
     handleSubmit,
     reset,
     setError,
     setFocus,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     defaultValues: {
@@ -47,6 +51,13 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
     },
     resolver: zodResolver(registerSchema),
   });
+  const [firstName, lastName, username] = useWatch({ control, name: ['firstName', 'lastName', 'username'] });
+  const clean = (name: string) => name.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const first = clean(firstName);
+  const last = clean(lastName);
+  const suggestions = first && last
+    ? [...new Set([`${first}_${last}`, `${first[0]}${last}`].map((value) => value.slice(0, 30)))].filter((value) => value.length >= 3)
+    : [];
 
   async function submit() {
     if (submissionPending.current) {
@@ -76,9 +87,9 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
   }
 
   return (
-    <AuthFormLayout edges={['left', 'right', 'bottom']}>
+    <AuthFormLayout photo={travelPhotos.dolomites} compactPhoto edges={['left', 'right', 'bottom']}>
       <View style={styles.content}>
-        <Text accessibilityRole="header" style={styles.title}>Create an account</Text>
+        <Text accessibilityRole="header" style={styles.title}>Start your journey.</Text>
         <Text style={styles.description}>
           DummyJSON simulates registration without creating a sign-in account.
           Use the demo account shown on the Login screen.
@@ -95,6 +106,10 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
                 <View>
                   <Input
                     {...inputOptions}
+                    secureTextEntry={inputOptions.secureTextEntry && !passwordVisible}
+                    accessory={name === 'password' ? (
+                      <IconButton inline icon={passwordVisible ? 'eye-off' : 'eye'} label={passwordVisible ? 'Hide passwords' : 'Show passwords'} disabled={isSubmitting} onPress={() => setPasswordVisible((visible) => !visible)} />
+                    ) : undefined}
                     ref={field.ref}
                     label={label}
                     accessibilityHint={hint}
@@ -116,6 +131,25 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
                     }}
                   />
                   {hint && !fieldState.error ? <Text style={styles.hint}>{hint}</Text> : null}
+                  {name === 'username' && suggestions.length > 0 ? (
+                    <View style={styles.suggestions}>
+                      <Text style={styles.hint}>Suggested usernames</Text>
+                      <View style={styles.chips}>
+                        {suggestions.map((suggestion) => (
+                          <Pressable
+                            key={suggestion}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: username === suggestion }}
+                            disabled={isSubmitting}
+                            onPress={() => setValue('username', suggestion, { shouldDirty: true, shouldValidate: true })}
+                            style={({ pressed }) => [styles.chip, (pressed || username === suggestion) && styles.chipSelected]}
+                          >
+                            <Text style={styles.chipLabel}>{suggestion}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
                 </View>
               )}
             />
@@ -145,6 +179,11 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
 
 const styles = StyleSheet.create({
   content: { gap: lightTheme.spacing.md },
+  suggestions: { gap: lightTheme.spacing.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: lightTheme.spacing.sm },
+  chip: { minHeight: 48, maxWidth: '100%', justifyContent: 'center', paddingHorizontal: lightTheme.spacing.md, borderRadius: lightTheme.radii.sm, borderWidth: 1, borderColor: lightTheme.colors.controlBorder, backgroundColor: lightTheme.colors.surface },
+  chipSelected: { backgroundColor: lightTheme.colors.aqua, borderColor: lightTheme.colors.accent },
+  chipLabel: { ...lightTheme.typography.label, color: lightTheme.colors.accent },
   title: {
     ...lightTheme.typography.display,
     color: lightTheme.colors.primary,

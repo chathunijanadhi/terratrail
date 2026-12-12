@@ -61,6 +61,8 @@ Native process restart, camera and gallery behavior, and device accessibility ch
 
 ## Screenshots
 
+The bundled destination photography is credited in [Photo credits](docs/PHOTO_CREDITS.md).
+
 Device captures are pending for Login, Home, Country Details, Favourites, and a saved note and photo. The [submission checklist](docs/SUBMISSION.md#screenshots) lists the required captures.
 
 ## Key decisions
