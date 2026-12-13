@@ -7,7 +7,7 @@ const darkColors = {
   ...lightTheme.colors, background: '#102322', surface: '#1D3331', text: '#EFF6EF',
   primary: '#D7F2D9', accent: '#A7E6D0', muted: '#BBCFC4', border: '#415D54',
   controlBorder: '#88A69B', aqua: '#29473F', skyMist: '#173934', sandMist: '#242F37',
-  mint: '#275049', coral: '#633D20', error: '#FFB8AC', glassSurface: 'rgba(31,53,50,0.90)',
+  mint: '#275049', coral: '#633D20', error: '#FFB8AC', glassSurface: 'rgba(28,54,49,0.84)',
   featureBackground: '#203E43', featureText: '#F9FBF8', featureAccent: '#FFD19D',
 };
 export const darkTheme = {

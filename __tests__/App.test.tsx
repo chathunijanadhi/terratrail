@@ -224,7 +224,7 @@ test('opens the registration form from Login and returns to Login', async () => 
   expect(screen.getByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
   await user.press(screen.getByRole('link', { name: 'Create an account' }));
   expect(await screen.findByRole('header', { name: 'Start your journey.' })).toBeOnTheScreen();
-  expect(screen.getByText(/DummyJSON simulates registration/)).toBeOnTheScreen();
+  expect(screen.getByText(/temporary travel profile/i)).toBeOnTheScreen();
   await user.press(screen.getByRole('link', { name: 'Back to sign in' }));
   expect(await screen.findByRole('header', { name: 'Welcome back to TerraTrail' })).toBeOnTheScreen();
 });
@@ -307,20 +307,11 @@ test('opens the API-backed details screen from a featured destination', async ()
   expect(await screen.findByRole('header', { name: 'Sri Lanka' })).toBeOnTheScreen();
 });
 
-test('fills the public demo fields without making a sign-in request until the user submits', async () => {
-  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json({ ...profile, ...tokens }));
-  const user = userEvent.setup();
+test('opens sign-in with empty fields and no credential shortcut', async () => {
   await render(<App />);
-
-  await user.press(await screen.findByRole('button', { name: 'Use demo account' }));
-  expect(screen.getByLabelText('Username')).toHaveDisplayValue('emilys');
-  expect(screen.getByLabelText('Password')).toHaveDisplayValue('emilyspass');
-  expect(fetchMock).not.toHaveBeenCalled();
-  await user.press(screen.getByRole('button', { name: 'Sign in' }));
-  expect(await screen.findByRole('header', { name: 'Where to next?' })).toBeOnTheScreen();
-  expect(fetchMock).toHaveBeenCalledWith('https://dummyjson.com/auth/login', expect.objectContaining({
-    body: JSON.stringify({ username: 'emilys', password: 'emilyspass' }),
-  }));
+  expect(await screen.findByLabelText('Username')).toHaveDisplayValue('');
+  expect(screen.getByLabelText('Password')).toHaveDisplayValue('');
+  expect(screen.queryByText('Use demo account')).toBeNull();
 });
 
 test('shows field errors and keeps Login open when DummyJSON rejects credentials', async () => {

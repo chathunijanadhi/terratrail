@@ -189,6 +189,8 @@ export function HomeScreen({ navigation }: HomeProps) {
         ListHeaderComponent={(
           <View style={styles.header}>
             <View style={styles.intro}>
+              <Image accessible={false} source={require('../../../assets/coastal-hero.jpg')} contentFit="cover" style={StyleSheet.absoluteFill} />
+              <View pointerEvents="none" style={styles.introShade} />
               <View style={styles.introTop}>
                 <View style={styles.brand}>
                   <BrandMark />
@@ -253,7 +255,8 @@ const useStyles = themedStyles(lightTheme => StyleSheet.create({
   list: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   content: { flexGrow: 1 },
   header: { gap: lightTheme.spacing.md, marginBottom: lightTheme.spacing.lg },
-  intro: { gap: lightTheme.spacing.sm, padding: lightTheme.spacing.lg, backgroundColor: lightTheme.colors.featureBackground, borderRadius: lightTheme.radii.lg },
+  introShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(9, 40, 43, 0.78)' },
+  intro: { overflow: 'hidden', gap: lightTheme.spacing.sm, padding: lightTheme.spacing.lg, backgroundColor: lightTheme.colors.featureBackground, borderRadius: lightTheme.radii.lg },
   introTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: lightTheme.spacing.sm },
   brand: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm },
   profileShortcut: {

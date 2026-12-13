@@ -3,9 +3,6 @@ import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 
 type Reference = { account: string; pair: string };
 
-// Public test credentials from https://dummyjson.com/docs/auth.
-export const publicDemoAccount = { username: 'emilys', password: 'emilyspass' } as const;
-
 export class ClassroomConfigurationError extends Error {}
 
 function reference(): Reference {

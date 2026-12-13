@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { useAppDispatch } from '../../app/hooks';
 import { sessionRestored } from './authSlice';
-import { saveRegistration } from './sessionStorage';
+import { saveRegistration, SessionStorageError } from './sessionStorage';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
@@ -37,7 +37,7 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
   const styles = useStyles();
   const dispatch = useAppDispatch();
   const submissionPending = useRef(false);
-  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [visible, setVisible] = useState({password: false, confirmPassword: false});
   const {
     control,
     handleSubmit,
@@ -59,10 +59,11 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
   });
   const [firstName, lastName, username] = useWatch({ control, name: ['firstName', 'lastName', 'username'] });
   const clean = (name: string) => name.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase();
-  const first = clean(firstName);
-  const last = clean(lastName);
-  const suggestions = first && last
-    ? [...new Set([`${first}_${last}`, `${first[0]}${last}`].map((value) => value.slice(0, 30)))].filter((value) => value.length >= 3)
+  const first = clean(firstName).slice(0, 20);
+  const last = clean(lastName).slice(0, 8);
+  const suggestions = first
+    ? [last && first.length + last.length >= 2 ? `${first}_${last}` : `${first}_atlas`,
+       last && last.length >= 2 ? `${first[0]}${last}` : `${first}_trails`]
     : [];
 
   async function submit() {
@@ -86,7 +87,7 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
       })();
     } catch (error) {
       if (navigation.isFocused()) {
-        const message = error instanceof AuthServiceError
+        const message = error instanceof AuthServiceError || error instanceof SessionStorageError
           ? error.message
           : 'Registration failed. Please try again.';
         setError('root.service', { message });
@@ -101,9 +102,11 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
       <View style={styles.content}>
         <Text accessibilityRole="header" style={styles.title}>Start your journey.</Text>
         <Text style={styles.description}>
-          DummyJSON simulates registration. Your temporary travel profile is available until you sign out or your session ends.
+          Explore with a temporary travel profile. Signing out ends this profile.
         </Text>
         {fields.map(({ name, label, hint, ...inputOptions }, index) => {
+          const passwordField = name === 'password' || name === 'confirmPassword' ? name : undefined;
+          const passwordVisible = passwordField ? visible[passwordField] : false;
           const nextField = fields[index + 1]?.name;
 
           return (
@@ -116,8 +119,8 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<AuthStackP
                   <Input
                     {...inputOptions}
                     secureTextEntry={inputOptions.secureTextEntry && !passwordVisible}
-                    accessory={name === 'password' ? (
-                      <IconButton inline icon={passwordVisible ? 'eye-off' : 'eye'} label={passwordVisible ? 'Hide passwords' : 'Show passwords'} disabled={isSubmitting} onPress={() => setPasswordVisible((visible) => !visible)} />
+                    accessory={passwordField ? (
+                      <IconButton inline icon={passwordVisible ? 'eye-off' : 'eye'} label={`${passwordVisible ? 'Hide' : 'Show'} ${label.toLowerCase()}`} disabled={isSubmitting} onPress={() => setVisible(current => ({...current, [passwordField]: !current[passwordField]}))} />
                     ) : undefined}
                     ref={field.ref}
                     label={label}

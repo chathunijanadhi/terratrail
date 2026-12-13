@@ -21,7 +21,7 @@ const colors = {
   mint: '#A9E3C6',
   skyMist: '#F3F5ED',
   sandMist: '#F2E8D8',
-  glassSurface: 'rgba(255,255,255,0.92)',
+  glassSurface: 'rgba(248,253,247,0.84)',
   featureBackground: '#103B43',
   featureText: '#F9FBF8',
   featureAccent: '#FFD19D',

@@ -5,8 +5,10 @@ function fingerprint(parts) {
 }
 
 module.exports = ({ config }) => {
-  const username = process.env.TERRATRAIL_CLASSROOM_USERNAME?.trim().toLowerCase();
-  const password = process.env.TERRATRAIL_CLASSROOM_PASSWORD;
+  // Accept the original classroom file during migration. Keep both values from one pair.
+  const privatePair = process.env.TERRATRAIL_CLASSROOM_USERNAME || process.env.TERRATRAIL_CLASSROOM_PASSWORD;
+  const username = (privatePair ? process.env.TERRATRAIL_CLASSROOM_USERNAME : process.env.EXPO_PUBLIC_DEMO_USERNAME)?.trim().toLowerCase();
+  const password = privatePair ? process.env.TERRATRAIL_CLASSROOM_PASSWORD : process.env.EXPO_PUBLIC_DEMO_PASSWORD;
   if (Boolean(username) !== Boolean(password)) {
     throw new Error('Set both classroom account variables in .env, or leave both empty.');
   }

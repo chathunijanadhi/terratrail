@@ -18,7 +18,7 @@ import { travelPhotos } from '../../shared/travelPhotography';
 import { AuthFormLayout } from './AuthFormLayout';
 import { AuthServiceError, login } from './authService';
 import { selectAuthStatus, selectSessionExpired, signInFailed, signInStarted, signInSucceeded } from './authSlice';
-import { matchesConfiguredAccount, classroomRestricted, publicDemoAccount } from './demoLogin';
+import { matchesConfiguredAccount, classroomRestricted } from './demoLogin';
 import { loginSchema, type LoginValues } from './schemas';
 import { saveSessionTokens, SessionStorageError } from './sessionStorage';
 
@@ -188,20 +188,6 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
         <Feather name="user-plus" color={lightTheme.colors.accent} size={lightTheme.sizes.icon} accessible={false} />
         <Text style={styles.linkText}>Create an account</Text>
       </Pressable>
-      {!restricted ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint="Fills in the public DummyJSON demo credentials"
-          disabled={busy}
-          onPress={() => {
-            reset(publicDemoAccount);
-            setPasswordVisible(false);
-          }}
-          style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}
-        >
-          <Text style={styles.linkText}>Use demo account</Text>
-        </Pressable>
-      ) : null}
       </View>
       {developmentPreviewEnabled() ? (
         <Pressable
@@ -227,7 +213,7 @@ const useStyles = themedStyles(lightTheme => StyleSheet.create({
     color: lightTheme.colors.primary,
     flexShrink: 1,
   },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm, paddingEnd: lightTheme.spacing.md, backgroundColor: '#0C3035', borderRadius: lightTheme.radii.sm },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: lightTheme.spacing.sm, paddingEnd: lightTheme.spacing.md, backgroundColor: 'rgba(12,48,53,0.80)', borderRadius: lightTheme.radii.sm },
   wordmark: { ...lightTheme.typography.heading, fontSize: 19, color: '#FFFFFF' },
   description: {
     ...lightTheme.typography.body,
