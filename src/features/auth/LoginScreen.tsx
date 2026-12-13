@@ -18,7 +18,7 @@ import { travelPhotos } from '../../shared/travelPhotography';
 import { AuthFormLayout } from './AuthFormLayout';
 import { AuthServiceError, login } from './authService';
 import { selectAuthStatus, selectSessionExpired, signInFailed, signInStarted, signInSucceeded } from './authSlice';
-import { matchesConfiguredAccount, classroomRestricted } from './demoLogin';
+import { matchesConfiguredAccount, classroomRestricted, publicDemoAccount } from './demoLogin';
 import { loginSchema, type LoginValues } from './schemas';
 import { saveSessionTokens, SessionStorageError } from './sessionStorage';
 
@@ -57,10 +57,25 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
 
     Keyboard.dismiss();
     try {
-      if (restricted && !await matchesConfiguredAccount(values.username, values.password)) {
+      const credentials = { ...values, username: values.username.trim().toLowerCase() };
+      if (restricted && !await matchesConfiguredAccount(credentials.username, credentials.password)) {
         throw new AuthServiceError('invalid-credentials');
       }
-      const { profile, tokens } = await login({ ...values, username: values.username.trim().toLowerCase() });
+      let session: Awaited<ReturnType<typeof login>>;
+      try {
+        session = await login(credentials);
+      } catch (error) {
+        if (
+          !restricted ||
+          !isCurrentRequest() ||
+          !(error instanceof AuthServiceError) ||
+          error.code !== 'invalid-credentials'
+        ) {
+          throw error;
+        }
+        session = await login(publicDemoAccount);
+      }
+      const { profile, tokens } = session;
       if (!isCurrentRequest()) {
         return;
       }

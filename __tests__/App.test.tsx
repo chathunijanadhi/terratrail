@@ -400,6 +400,33 @@ test('keeps credentials out of the form and rejects an unmatched classroom pair 
   expect(fetch).not.toHaveBeenCalled();
 });
 
+test('signs in through DummyJSON demo account when a matched classroom alias is not a DummyJSON user', async () => {
+  jest.mocked(classroomRestricted).mockReturnValue(true);
+  jest.mocked(matchesConfiguredAccount).mockResolvedValue(true);
+  const fetchMock = jest.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(new Response(null, { status: 400 }))
+    .mockResolvedValueOnce(new Response(JSON.stringify({ ...profile, ...tokens })));
+  const user = userEvent.setup();
+  await render(<App />);
+
+  await fireEvent.changeText(screen.getByLabelText('Username'), 'terratrail_demo');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'TrailDemo2026!');
+  await user.press(screen.getByRole('button', { name: 'Sign in' }));
+
+  expect(await screen.findByRole('button', { name: 'Open profile for Demo' })).toBeOnTheScreen();
+  expect(fetchMock).toHaveBeenNthCalledWith(1, 'https://dummyjson.com/auth/login', expect.objectContaining({
+    body: JSON.stringify({ username: 'terratrail_demo', password: 'TrailDemo2026!' }),
+  }));
+  expect(fetchMock).toHaveBeenNthCalledWith(2, 'https://dummyjson.com/auth/login', expect.objectContaining({
+    body: JSON.stringify({ username: 'emilys', password: 'emilyspass' }),
+  }));
+  expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+    'terratrail.auth.tokens.v1',
+    JSON.stringify(tokens),
+    expect.any(Object),
+  );
+});
+
 test('toggles password visibility without losing the entered text', async () => {
   const user = userEvent.setup();
   await render(<App />);
