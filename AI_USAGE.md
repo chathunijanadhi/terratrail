@@ -1,22 +1,51 @@
-# AI usage record
+# AI usage
 
-## Assistance used
+I used ChatGPT and OpenAI Codex while developing TerraTrail for IN3210 Assignment 2. I selected the features to work on, supplied design references and shared screenshots from my Android device. Codex helped me organise the project, wrote and revised application code, generated tests, investigated failures and drafted parts of the README and development notes.
 
-OpenAI Codex inspected the TerraTrail repository, implemented requested milestone batches, ran automated checks, investigated failures, and drafted project documentation. It used the supplied milestone plan to scope the work. The plan was supplied as a project document. Its authoring tools have not been confirmed here.
+## Country discovery and navigation
 
-OpenAI's built-in image generation tool created the fictional tropical coastline used as decorative artwork on Home and Login. It is stored in [the app assets](assets/coastal-hero.jpg).
+I wanted users to be able to find a country by name, capital or country code and then open its details. Codex helped me separate the country list from the details request. The app passes a country code through React Navigation and uses RTK Query to fetch the corresponding record from countries.dev.
 
-The same built-in tool generated the [AtlasKeeps icon](assets/atlaskeeps-icon.png). Prompt: “Square full-bleed 1024 app icon for AtlasKeeps, a premium country discovery and travel journal. Uniform very dark midnight indigo (#182344) background extends to all corners, with a central minimalist ivory open atlas shaped as a horizon map, one softly luminous mint-teal (#64E4CB) compass needle above and a small coral-orange (#FFAD92) bookmark integrated into lower-right page. Clean bold geometric vector-like flat shapes, sharply readable at 32 pixels, centered glyph occupies about 60 percent of tile with generous safe margins, subtle dimensional lighting only within the mark, no words or initials, no gradients on the background, no borders, no rounded tile drawn into the image.” The resulting artwork was resized for the launcher and padded for the [Android adaptive foreground](assets/atlaskeeps-adaptive.png).
+This approach means a user can open Sri Lanka from Home or Favourites using the same country code. It also means the details request can fail even when the list has loaded successfully. Codex helped add tests for that situation and for retrying the request.
 
-The student provided the initial repository and README, selected which milestones to implement, and retained control over review, testing, staging, commits and pushes. Codex ran the automated checks recorded in [development status](docs/DEVELOPMENT_STATUS.md). The student’s own device verification and approval of this record are pending.
+## A change I made to an AI suggestion
 
-Codex reviewed the Cloveleaf source archive and screenshots supplied by the student for design reference. It used general ideas about photo-backed forms, navigation and journal access to refine TerraTrail with its existing travel assets and independently implemented screen changes.
+An earlier AI-assisted implementation included a **Use demo account** button that automatically filled in the public DummyJSON credentials. This did not fit the classroom configuration, where users were expected to enter the configured credentials manually.
 
-## Student correction applied during development
+I decided to remove the autofill option in commit `06b9a73`. With AI assistance, I revised the sign-in flow so that classroom mode checks the credentials entered by the user before contacting DummyJSON. If those credentials pass the local check but DummyJSON rejects them as invalid, the app retries with the public demo account. A successful retry opens the public demo profile. Network errors remain visible to the user.
 
-- **Initial suggestion** — Codex suggested the commit subject `chore: configure TypeScript and ESLint`.
-- **Student feedback** — Use the description without the `chore:` prefix. The student also supplied the preferred Git command sequence using `git add .`, `git status`, `git commit -m`, and `git push origin main` in that order.
-- **Change and reason** — Later milestone handoffs use a plain feature description and the student’s command sequence so the student can review and run those commands manually.
-- **Verification** — The local Git log contains unprefixed subjects, including `save journal photos and improve responsive layouts`. This is a correction to AI-generated handoff text.
+This change helped me understand the difference between input validation, authentication failures and network errors. It also showed me why I need to review AI-generated suggestions against the requirements of each sign-in mode.
 
-Student review pending. Confirm this account of the work and add any other AI assistance or corrections you personally made before submission.
+The [sign-in test](__tests__/App.test.tsx) simulates both responses and checks which credentials are sent on each attempt and whether the resulting tokens are saved.
+
+Commit `6544113`
+
+```text
+fix classroom demo sign-in fallback and add authentication tests
+```
+
+## Favourites and the travel journal
+
+For my assignment twist, I wanted users to save a short note and a photo with each favourite country. Codex helped implement the note editor, camera and gallery selection, and local storage. On Android and iOS, the app stores the photo in its own directory and saves the filename alongside the note in AsyncStorage.
+
+One issue was what should happen if a user replaces a photo and the update fails. Deleting the original first could leave the journal without a working photo. The app saves the replacement and updates the journal record before removing the old file. Codex also helped write [tests for photo replacement and failed updates](__tests__/JournalPhoto.test.tsx).
+
+## Profile, appearance and travel photography
+
+I supplied screenshots and the Cloveleaf project as design references. Codex helped adapt the layout ideas to TerraTrail’s sign-in, registration and discovery screens. The Profile screen shows totals for saved countries, notes and photos. It also lets users choose Device, Light or Dark and remembers that preference after restart.
+
+I used OpenAI’s image generation tool for the [coastal artwork](assets/coastal-hero.jpg) and the earlier [AtlasKeeps icon](assets/atlaskeeps-icon.png), which was adapted for Android. The photographs of Ella, Sigiriya and other destinations are credited separately in the [photo credits](docs/PHOTO_CREDITS.md).
+
+## README and screenshot verification
+
+I provided the assignment brief and 17 Android screenshots. Codex helped organise the captures into light and dark mode galleries, explain the state management and storage decisions, and check the local links in the README. The screenshots show the travel journal, but they do not include a separate view of the country facts screen.
+
+Commit `04a24ed`
+
+```text
+improve TerraTrail README and add light and dark mode app screenshots
+```
+
+## Testing and review
+
+Codex ran automated checks during development. The [development log](docs/DEVELOPMENT_STATUS.md) records 142 passing Jest tests across 21 suites for the earlier demo sign-in build, along with lint, TypeScript and Expo export checks. That result predates the classroom sign-in fix. The sign-in tests use simulated responses, so they cannot confirm that the live service accepts a given account. Camera permissions and persistence after a full restart also need to be checked on a physical device.
